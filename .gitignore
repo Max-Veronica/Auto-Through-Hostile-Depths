@@ -1,0 +1,12 @@
+# Runtime state and release artifacts: anchor to this package root.
+/.env
+/.env.*
+/.work/
+/data/
+/logs/
+/dist/
+/*.zip
+/*.npy
+# Python caches and bytecode anywhere.
+__pycache__/
+*.py[co]

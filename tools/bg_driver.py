@@ -1,0 +1,241 @@
+"""Background-mode xtlr driver built on the project-local MaaFramework controller.
+
+Usage examples (run with runtime\\python\\python.exe):
+  bg_driver.py shot home
+  bg_driver.py click 1180 448
+  bg_driver.py click 1180 448 --wait 1.0 --shot after_click
+  bg_driver.py drag 300 600 700 600 --duration 800 --wait 0.6 --shot after_drag
+  bg_driver.py run actions.json
+
+Screenshot coordinates are the 1280x720 scaled image returned by post_screencap.
+The raw controller resolution is 1600x900; MaaFramework maps clicks from screenshot
+space to raw device space internally (verified with the 图鉴 button).
+Returns numpy BGR arrays saved as .npy. Convert via PIL for viewing.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import ctypes
+import ctypes.wintypes as wt
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from runtime_bootstrap import activate  # noqa: E402
+activate()
+from maa.controller import Win32Controller  # noqa: E402
+from maa.define import MaaWin32ScreencapMethodEnum, MaaWin32InputMethodEnum  # noqa: E402
+import numpy as np  # noqa: E402
+
+WORK = ROOT / "data" / "debug"
+WORK.mkdir(parents=True, exist_ok=True)
+from StellaSoraMaa import window_guard  # noqa: E402
+
+
+def find_window(title: str = "xtlr") -> int | None:
+    user32 = ctypes.windll.user32
+    found = []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
+    def cb(hwnd, _):
+        n = user32.GetWindowTextLengthW(hwnd)
+        buf = ctypes.create_unicode_buffer(n + 1)
+        user32.GetWindowTextW(hwnd, buf, n + 1)
+        if buf.value == title:
+            found.append(int(hwnd))
+        return True
+
+    user32.EnumWindows(cb, 0)
+    return found[0] if found else None
+
+
+class Driver:
+    def __init__(self):
+        hwnd = find_window("xtlr")
+        if not hwnd:
+            raise RuntimeError("xtlr window not found")
+        self.hwnd = hwnd
+        # Maa restores an already-minimized target into a click-through pseudo
+        # window for the whole controller lifetime.  Restore it for real first;
+        # put it back into the taskbar once the controller is ready.
+        self._initially_iconic = window_guard.is_iconic(hwnd)
+        window_guard.restore_interactive(hwnd)
+        mouse = int(MaaWin32InputMethodEnum.PostMessageWithCursorPos)
+        self.ctrl = Win32Controller(
+            hWnd=hwnd,
+            screencap_method=int(MaaWin32ScreencapMethodEnum.FramePool),
+            mouse_method=mouse,
+            keyboard_method=mouse,
+        )
+        t = time.time()
+        j = self.ctrl.post_connection()
+        j.wait()
+        if not j.succeeded:
+            raise RuntimeError("MaaFramework connection failed")
+        print(f"connected hwnd={hwnd} in {time.time()-t:.2f}s")
+        if self._initially_iconic:
+            window_guard.minimize_to_taskbar(hwnd)
+
+    def _guarded(self, fn):
+        """Never leave Maa's click-through pseudo-minimize visible to the user."""
+        h = self.hwnd
+        was_iconic = window_guard.is_iconic(h)
+        window_guard.restore_interactive(h)
+        try:
+            return fn()
+        finally:
+            if was_iconic:
+                window_guard.minimize_to_taskbar(h)
+
+    def shot(self, name: str = "latest") -> str:
+        return self._guarded(lambda: self._shot(name))
+
+    def _shot(self, name: str = "latest") -> str:
+        j = self.ctrl.post_screencap()
+        j.wait()
+        if not j.succeeded:
+            raise RuntimeError("screencap failed")
+        img = j.get()
+        p = WORK / f"{name}.npy"
+        np.save(p, img)
+        print(f"shot {name} shape={img.shape} saved={p}")
+        return str(p)
+
+    def click(self, x: int, y: int) -> None:
+        self._guarded(lambda: self._click(x, y))
+
+    def _click(self, x: int, y: int) -> None:
+        j = self.ctrl.post_click(int(x), int(y))
+        j.wait()
+        print(f"click {x},{y} ok={j.succeeded}")
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, duration: int = 700) -> None:
+        self._guarded(lambda: self._drag(x1, y1, x2, y2, duration))
+
+    def _drag(self, x1: int, y1: int, x2: int, y2: int, duration: int = 700) -> None:
+        j = self.ctrl.post_swipe(int(x1), int(y1), int(x2), int(y2), int(duration))
+        j.wait()
+        print(f"drag {x1},{y1}->{x2},{y2} dur={duration} ok={j.succeeded}")
+
+    def key(self, vk: int) -> None:
+        self._guarded(lambda: self._key(vk))
+
+    def _key(self, vk: int) -> None:
+        j = self.ctrl.post_click_key(int(vk))
+        j.wait()
+        print(f"key {vk} ok={j.succeeded}")
+
+    def scroll(self, dx: int, dy: int) -> None:
+        self._guarded(lambda: self._scroll(dx, dy))
+
+    def _scroll(self, dx: int, dy: int) -> None:
+        j = self.ctrl.post_scroll(int(dx), int(dy))
+        j.wait()
+        print(f"scroll {dx},{dy} ok={j.succeeded}")
+
+
+def run_actions(actions: list[dict], default_shot: str | None = None):
+    d = Driver()
+    for i, a in enumerate(actions):
+        op = a.get("op", "shot")
+        if op == "click":
+            d.click(a["x"], a["y"])
+        elif op == "drag":
+            d.drag(a["x1"], a["y1"], a["x2"], a["y2"], a.get("duration", 700))
+        elif op == "key":
+            d.key(a["vk"])
+        elif op == "scroll":
+            d.scroll(a.get("dx", 0), a.get("dy", 0))
+        elif op == "shot":
+            d.shot(a.get("name", f"shot_{i:02d}"))
+            continue
+        elif op == "sleep":
+            pass
+        elif op == "condition":
+            # no branching yet: placeholder for future decision loop
+            continue
+        else:
+            raise ValueError(f"unknown op {op}")
+        time.sleep(float(a.get("wait", 0.6)))
+        if a.get("shot"):
+            d.shot(a["shot"])
+    if default_shot:
+        d.shot(default_shot)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("shot")
+    s.add_argument("name", nargs="?", default="latest")
+
+    c = sub.add_parser("click")
+    c.add_argument("x", type=int)
+    c.add_argument("y", type=int)
+    c.add_argument("--wait", type=float, default=0.6)
+    c.add_argument("--shot", default=None)
+
+    g = sub.add_parser("drag")
+    g.add_argument("x1", type=int)
+    g.add_argument("y1", type=int)
+    g.add_argument("x2", type=int)
+    g.add_argument("y2", type=int)
+    g.add_argument("--duration", type=int, default=700)
+    g.add_argument("--wait", type=float, default=0.6)
+    g.add_argument("--shot", default=None)
+
+    k = sub.add_parser("key")
+    k.add_argument("vk", type=int)
+    k.add_argument("--wait", type=float, default=0.6)
+    k.add_argument("--shot", default=None)
+
+    sc = sub.add_parser("scroll")
+    sc.add_argument("dx", type=int)
+    sc.add_argument("dy", type=int)
+    sc.add_argument("--wait", type=float, default=0.6)
+    sc.add_argument("--shot", default=None)
+
+    r = sub.add_parser("run")
+    r.add_argument("file")
+    r.add_argument("--shot", default=None)
+
+    args = ap.parse_args()
+    if args.cmd == "run":
+        actions = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        run_actions(actions, args.shot)
+        return 0
+
+    d = Driver()
+    if args.cmd == "shot":
+        d.shot(args.name)
+    elif args.cmd == "click":
+        d.click(args.x, args.y)
+        time.sleep(args.wait)
+        if args.shot:
+            d.shot(args.shot)
+    elif args.cmd == "drag":
+        d.drag(args.x1, args.y1, args.x2, args.y2, args.duration)
+        time.sleep(args.wait)
+        if args.shot:
+            d.shot(args.shot)
+    elif args.cmd == "key":
+        d.key(args.vk)
+        time.sleep(args.wait)
+        if args.shot:
+            d.shot(args.shot)
+    elif args.cmd == "scroll":
+        d.scroll(args.dx, args.dy)
+        time.sleep(args.wait)
+        if args.shot:
+            d.shot(args.shot)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
