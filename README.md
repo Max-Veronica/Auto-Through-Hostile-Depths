@@ -1,4 +1,4 @@
-# Through-Hostile-Depths
+# Auto-Through-Hostile-Depths
 
 《星塔旅人》「尖兵陷阵」的 Windows 后台辅助工具。
 
