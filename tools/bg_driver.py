@@ -15,7 +15,6 @@ Returns numpy BGR arrays saved as .npy. Convert via PIL for viewing.
 from __future__ import annotations
 
 import argparse
-import contextlib
 import ctypes
 import ctypes.wintypes as wt
 import json
@@ -55,47 +54,59 @@ def find_window(title: str = "xtlr") -> int | None:
 
 
 class Driver:
-    def __init__(self):
+    """Small direct driver for manual commands and the production adapter.
+
+    ``manage_window=True`` owns a complete standalone invocation (its
+    ``close`` restores a taskbar-minimized window).  The production adapter
+    passes ``False`` and holds the window session across controller reconnects.
+    """
+
+    def __init__(self, *, manage_window: bool = True):
         hwnd = find_window("xtlr")
         if not hwnd:
             raise RuntimeError("xtlr window not found")
         self.hwnd = hwnd
-        # Maa restores an already-minimized target into a click-through pseudo
-        # window for the whole controller lifetime.  Restore it for real first;
-        # put it back into the taskbar once the controller is ready.
-        self._initially_iconic = window_guard.is_iconic(hwnd)
-        window_guard.restore_interactive(hwnd)
+        self.ctrl = None
+        self._manage_window = bool(manage_window)
+        if self._manage_window:
+            # If xtlr was genuinely minimized, restore it once behind
+            # WS_EX_LAYERED alpha=0, without activating or
+            # displaying it.  A normally visible xtlr is not touched.
+            window_guard.begin_hidden_restore(hwnd)
         mouse = int(MaaWin32InputMethodEnum.PostMessageWithCursorPos)
-        self.ctrl = Win32Controller(
-            hWnd=hwnd,
-            screencap_method=int(MaaWin32ScreencapMethodEnum.FramePool),
-            mouse_method=mouse,
-            keyboard_method=mouse,
-        )
-        t = time.time()
-        j = self.ctrl.post_connection()
-        j.wait()
-        if not j.succeeded:
-            raise RuntimeError("MaaFramework connection failed")
-        print(f"connected hwnd={hwnd} in {time.time()-t:.2f}s")
-        if self._initially_iconic:
-            window_guard.minimize_to_taskbar(hwnd)
-
-    def _guarded(self, fn):
-        """Never leave Maa's click-through pseudo-minimize visible to the user."""
-        h = self.hwnd
-        was_iconic = window_guard.is_iconic(h)
-        window_guard.restore_interactive(h)
         try:
-            return fn()
-        finally:
-            if was_iconic:
-                window_guard.minimize_to_taskbar(h)
+            self.ctrl = Win32Controller(
+                hWnd=hwnd,
+                screencap_method=int(MaaWin32ScreencapMethodEnum.FramePool),
+                mouse_method=mouse,
+                keyboard_method=mouse,
+            )
+            t = time.time()
+            j = self.ctrl.post_connection()
+            j.wait()
+            if not j.succeeded:
+                raise RuntimeError("MaaFramework connection failed")
+            print(f"connected hwnd={hwnd} in {time.time()-t:.2f}s")
+        except Exception:
+            if self._manage_window:
+                self.close()
+            raise
+
+    def release(self) -> None:
+        """Destroy only the Maa controller; never touches window visibility."""
+        ctrl = self.ctrl
+        self.ctrl = None
+        if ctrl is not None:
+            del ctrl
+
+    def close(self) -> None:
+        """Release Maa first, then restore a standalone hidden window."""
+        hwnd = int(self.hwnd)
+        self.release()
+        if self._manage_window:
+            window_guard.end_hidden_restore(hwnd)
 
     def shot(self, name: str = "latest") -> str:
-        return self._guarded(lambda: self._shot(name))
-
-    def _shot(self, name: str = "latest") -> str:
         j = self.ctrl.post_screencap()
         j.wait()
         if not j.succeeded:
@@ -107,33 +118,21 @@ class Driver:
         return str(p)
 
     def click(self, x: int, y: int) -> None:
-        self._guarded(lambda: self._click(x, y))
-
-    def _click(self, x: int, y: int) -> None:
         j = self.ctrl.post_click(int(x), int(y))
         j.wait()
         print(f"click {x},{y} ok={j.succeeded}")
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, duration: int = 700) -> None:
-        self._guarded(lambda: self._drag(x1, y1, x2, y2, duration))
-
-    def _drag(self, x1: int, y1: int, x2: int, y2: int, duration: int = 700) -> None:
         j = self.ctrl.post_swipe(int(x1), int(y1), int(x2), int(y2), int(duration))
         j.wait()
         print(f"drag {x1},{y1}->{x2},{y2} dur={duration} ok={j.succeeded}")
 
     def key(self, vk: int) -> None:
-        self._guarded(lambda: self._key(vk))
-
-    def _key(self, vk: int) -> None:
         j = self.ctrl.post_click_key(int(vk))
         j.wait()
         print(f"key {vk} ok={j.succeeded}")
 
     def scroll(self, dx: int, dy: int) -> None:
-        self._guarded(lambda: self._scroll(dx, dy))
-
-    def _scroll(self, dx: int, dy: int) -> None:
         j = self.ctrl.post_scroll(int(dx), int(dy))
         j.wait()
         print(f"scroll {dx},{dy} ok={j.succeeded}")
@@ -141,31 +140,34 @@ class Driver:
 
 def run_actions(actions: list[dict], default_shot: str | None = None):
     d = Driver()
-    for i, a in enumerate(actions):
-        op = a.get("op", "shot")
-        if op == "click":
-            d.click(a["x"], a["y"])
-        elif op == "drag":
-            d.drag(a["x1"], a["y1"], a["x2"], a["y2"], a.get("duration", 700))
-        elif op == "key":
-            d.key(a["vk"])
-        elif op == "scroll":
-            d.scroll(a.get("dx", 0), a.get("dy", 0))
-        elif op == "shot":
-            d.shot(a.get("name", f"shot_{i:02d}"))
-            continue
-        elif op == "sleep":
-            pass
-        elif op == "condition":
-            # no branching yet: placeholder for future decision loop
-            continue
-        else:
-            raise ValueError(f"unknown op {op}")
-        time.sleep(float(a.get("wait", 0.6)))
-        if a.get("shot"):
-            d.shot(a["shot"])
-    if default_shot:
-        d.shot(default_shot)
+    try:
+        for i, a in enumerate(actions):
+            op = a.get("op", "shot")
+            if op == "click":
+                d.click(a["x"], a["y"])
+            elif op == "drag":
+                d.drag(a["x1"], a["y1"], a["x2"], a["y2"], a.get("duration", 700))
+            elif op == "key":
+                d.key(a["vk"])
+            elif op == "scroll":
+                d.scroll(a.get("dx", 0), a.get("dy", 0))
+            elif op == "shot":
+                d.shot(a.get("name", f"shot_{i:02d}"))
+                continue
+            elif op == "sleep":
+                pass
+            elif op == "condition":
+                # no branching yet: placeholder for future decision loop
+                continue
+            else:
+                raise ValueError(f"unknown op {op}")
+            time.sleep(float(a.get("wait", 0.6)))
+            if a.get("shot"):
+                d.shot(a["shot"])
+        if default_shot:
+            d.shot(default_shot)
+    finally:
+        d.close()
 
 
 def main() -> int:
@@ -212,28 +214,31 @@ def main() -> int:
         return 0
 
     d = Driver()
-    if args.cmd == "shot":
-        d.shot(args.name)
-    elif args.cmd == "click":
-        d.click(args.x, args.y)
-        time.sleep(args.wait)
-        if args.shot:
-            d.shot(args.shot)
-    elif args.cmd == "drag":
-        d.drag(args.x1, args.y1, args.x2, args.y2, args.duration)
-        time.sleep(args.wait)
-        if args.shot:
-            d.shot(args.shot)
-    elif args.cmd == "key":
-        d.key(args.vk)
-        time.sleep(args.wait)
-        if args.shot:
-            d.shot(args.shot)
-    elif args.cmd == "scroll":
-        d.scroll(args.dx, args.dy)
-        time.sleep(args.wait)
-        if args.shot:
-            d.shot(args.shot)
+    try:
+        if args.cmd == "shot":
+            d.shot(args.name)
+        elif args.cmd == "click":
+            d.click(args.x, args.y)
+            time.sleep(args.wait)
+            if args.shot:
+                d.shot(args.shot)
+        elif args.cmd == "drag":
+            d.drag(args.x1, args.y1, args.x2, args.y2, args.duration)
+            time.sleep(args.wait)
+            if args.shot:
+                d.shot(args.shot)
+        elif args.cmd == "key":
+            d.key(args.vk)
+            time.sleep(args.wait)
+            if args.shot:
+                d.shot(args.shot)
+        elif args.cmd == "scroll":
+            d.scroll(args.dx, args.dy)
+            time.sleep(args.wait)
+            if args.shot:
+                d.shot(args.shot)
+    finally:
+        d.close()
     return 0
 
 

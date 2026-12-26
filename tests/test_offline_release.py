@@ -13,6 +13,7 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -21,6 +22,7 @@ from runtime_bootstrap import activate
 
 activate()
 import StellaSoraMaa
+from StellaSoraMaa import window_guard
 from StellaSoraMaa.config import RunConfig, RunPaths
 from StellaSoraMaa.options import DEFAULT_OPTIONS_FILE
 from StellaSoraMaa.policy import Action, _event_fallback
@@ -30,7 +32,7 @@ from StellaSoraMaa.ledger import RunLedger
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.0-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.11.1-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
 
     def test_author_note_is_exact_original_txt(self):
@@ -110,6 +112,98 @@ class OfflineReleaseTests(unittest.TestCase):
         if data.exists():
             self.assertFalse([p for p in data.rglob("*") if p.is_file()],
                              "runtime-generated data must not be shipped")
+
+class _FakeUser32:
+    """Minimal stateful Win32 stand-in for the hidden-window state machine."""
+
+    def __init__(self, *, iconic: bool, style: int = 0x100):
+        self.iconic = iconic
+        self.style = style
+        self.calls: list[tuple] = []
+
+    def IsWindow(self, hwnd):
+        return True
+
+    def IsIconic(self, hwnd):
+        return self.iconic
+
+    def GetWindowLongPtrW(self, hwnd, index):
+        return self.style
+
+    def SetWindowLongPtrW(self, hwnd, index, value):
+        self.style = int(value) & 0xFFFFFFFF
+        self.calls.append(("style", self.style))
+        return self.style
+
+    def SetLayeredWindowAttributes(self, hwnd, color, alpha, flags):
+        self.calls.append(("alpha", alpha, flags))
+        return 1
+
+    def ShowWindow(self, hwnd, command):
+        self.calls.append(("show", command))
+        if command == 4:       # SW_SHOWNOACTIVATE
+            self.iconic = False
+        elif command == 6:     # SW_MINIMIZE
+            self.iconic = True
+        return True
+
+
+class HiddenWindowSessionTests(unittest.TestCase):
+    """Regression tests for the old per-operation restore/minimize flashing."""
+
+    def tearDown(self):
+        window_guard._sessions.clear()
+
+    def test_minimized_window_is_made_invisible_once_and_stays_parked_across_ops(self):
+        fake = _FakeUser32(iconic=True)
+        with mock.patch.object(window_guard, "_user32", fake), mock.patch.object(window_guard.time, "sleep"):
+            self.assertTrue(window_guard.begin_hidden_restore(198674))
+            self.assertFalse(fake.iconic)
+            self.assertEqual(fake.style, 0x100 | window_guard._WS_EX_LAYERED)
+            self.assertFalse(fake.style & window_guard._WS_EX_TRANSPARENT)
+            self.assertEqual(fake.calls, [("style", 0x80100), ("alpha", 0, 2), ("show", 4)])
+            self.assertTrue(window_guard.hidden_session_active(198674))
+            self.assertFalse(window_guard.looks_pseudo_minimized(198674))
+
+            # Many screenshots/clicks/controller reconnects must be idempotent:
+            # no second ShowWindow(restore or minimize), no style churn.
+            before = list(fake.calls)
+            for _ in range(60):
+                self.assertTrue(window_guard.begin_hidden_restore(198674))
+            self.assertEqual(fake.calls, before)
+            self.assertFalse(fake.iconic)
+            self.assertEqual(fake.style, 0x80100)
+
+            # Only the final cleanup minimizes first and restores the original
+            # extended style once the window is already back in its taskbar rect.
+            self.assertTrue(window_guard.end_hidden_restore(198674))
+            self.assertTrue(fake.iconic)
+            self.assertEqual(fake.style, 0x100)
+            self.assertEqual(fake.calls[-2:], [("show", 6), ("style", 0x100)])
+            self.assertFalse(window_guard.hidden_session_active(198674))
+            self.assertFalse(window_guard.end_hidden_restore(198674))
+
+    def test_normally_visible_window_is_never_touched(self):
+        fake = _FakeUser32(iconic=False)
+        with mock.patch.object(window_guard, "_user32", fake):
+            self.assertFalse(window_guard.begin_hidden_restore(198674))
+            self.assertEqual(fake.calls, [])
+            self.assertEqual(fake.style, 0x100)
+            self.assertFalse(window_guard.end_hidden_restore(198674))
+            self.assertEqual(fake.calls, [])
+
+    def test_stale_old_pseudo_minimized_state_is_cleaned_without_click_through_bit(self):
+        # Old releases / an old Maa controller could leave LAYERED|TRANSPARENT.
+        fake = _FakeUser32(iconic=False, style=0x100 | 0x80000 | 0x20)
+        with mock.patch.object(window_guard, "_user32", fake), mock.patch.object(window_guard.time, "sleep"):
+            self.assertTrue(window_guard.looks_pseudo_minimized(198674))
+            self.assertTrue(window_guard.begin_hidden_restore(198674))
+            self.assertEqual(fake.style, 0x80100)
+            self.assertEqual(fake.calls[:3], [("style", 0x80100), ("alpha", 0, 2), ("show", 4)])
+            self.assertTrue(window_guard.end_hidden_restore(198674))
+            self.assertEqual(fake.style, 0x100)
+            self.assertTrue(fake.iconic)
+
 
 if __name__ == "__main__":
     unittest.main()
