@@ -105,10 +105,20 @@ def ensure_event_home(
             sleep(0.6)
             continue
 
-        in_main_lobby = "出发" in texts and any(k in texts for k in ("任务", "商城", "招募", "魔王之塔", "旅"))
-        in_sortie_menu = "尖兵陷阵" in texts and any(
-            any(k in s for k in ("星塔探索", "悬赏试炼", "心危擂台", "猎影合围")) for s in texts
+        # 不把识别绑定到玩家昵称或某一张看板娘立绘。新账号/换看板娘后，
+        # 右下角艺术字「出发」可能整词 OCR 不到；顶部两排固定功能入口仍在。
+        left_entries = [k for k in ("活动", "商城", "基金", "待办") if any(k in s for s in texts)]
+        right_entries = [k for k in ("任务", "心链", "采购", "委托") if any(k in s for s in texts)]
+        lobby_by_layout = len(left_entries) >= 2 and len(right_entries) >= 2
+        in_main_lobby = (
+            snap.screen == "main_lobby"
+            or (any("出发" in s for s in texts) and (any(k in texts for k in ("任务", "商城", "魔王之塔", "旅")) or lobby_by_layout))
+            or lobby_by_layout
         )
+        sortie_modes = ("星塔探索", "悬赏试炼", "心危擂台", "真格挑战", "灾变防线", "联合讨伐", "猎影合围")
+        mode_hits = [k for k in sortie_modes if any(k in s for s in texts)]
+        gap_token = _token(tokens, "尖兵陷阵")
+        in_sortie_menu = snap.screen == "sortie_menu" or (gap_token is not None and bool(mode_hits)) or len(mode_hits) >= 3
         in_depth = "深度选择" in texts or ("开始行动" in texts and any("深度" in s for s in texts))
         in_codex = "图鉴" in joined and any(k in texts for k in ("结局", "成员", "羁绊", "祝福", "装备", "魔王权能"))
         if in_main_lobby:
@@ -120,7 +130,7 @@ def ensure_event_home(
             sleep(1.4)
             continue
         if in_sortie_menu:
-            x, y = _click_token(driver, _token(tokens, "尖兵陷阵"), (966, 518))
+            x, y = _click_token(driver, gap_token, (966, 518))
             why = f"玩法选择→点击「尖兵陷阵」@({x},{y})"
             trail.append(why)
             log(f"[开局检查] 自动导航：{why}")
@@ -142,6 +152,12 @@ def ensure_event_home(
             log(f"[开局检查] 自动导航：{why}")
             clicked = True
             sleep(1.1)
+            continue
+        if clicked and sum("等待重读" in x for x in trail) < 3:
+            # 转场/淡入时的一两张中间帧可能既不是大厅也不是目标页。
+            # 已经点过正规入口时只重拍，不再盲点；连续几帧都未知才失败。
+            trail.append("导航后画面未稳定，等待重读")
+            sleep(0.5)
             continue
         return StartupProbe(
             False, None, snap.screen, trail, clicked,

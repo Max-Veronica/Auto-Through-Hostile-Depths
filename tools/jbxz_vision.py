@@ -181,6 +181,27 @@ def classify(tokens: list[Token]) -> tuple[str, list[str]]:
         return "story", hits
     if any_in("战斗胜利"):
         return "victory", hits
+    # 大厅的背景立绘/看板娘会随账号或时段变化，OCR 对新账号有时读不出
+    # 右下角艺术字「出发」。因此不要依赖某一个艺术字或玩家昵称，而用
+    # 顶部两排固定功能入口的组合来判断主界面；只有至少两左两右同时
+    # 命中才认，避免把普通弹窗/活动页误判成大厅。
+    exact_labels = {t.text.replace(" ", "") for t in tokens}
+    lobby_left = [w for w in ("活动", "商城", "基金", "待办") if w in exact_labels]
+    lobby_right = [w for w in ("任务", "心链", "采购", "委托") if w in exact_labels]
+    if len(lobby_left) >= 2 and len(lobby_right) >= 2:
+        hits.extend(lobby_left + lobby_right)
+        return "main_lobby", hits
+    # 玩法选择页右上固定网格。尖兵陷阵按钮本身也可能被 OCR 漏掉，
+    # 这时用至少三个玩法名作为布局锚点；启动预检会点击网格里的尖兵坐标。
+    sortie_modes = ("星塔探索", "悬赏试炼", "心危擂台", "真格挑战", "灾变防线", "联合讨伐", "猎影合围")
+    mode_hits = [w for w in sortie_modes if any(w in t for t in exact_labels)]
+    gap_visible = any("尖兵陷阵" in t for t in exact_labels)
+    if gap_visible and mode_hits:
+        hits.extend(mode_hits + ["尖兵陷阵"])
+        return "sortie_menu", hits
+    if len(mode_hits) >= 3:
+        hits.extend(mode_hits)
+        return "sortie_menu", hits
     return "unknown", hits
 
 

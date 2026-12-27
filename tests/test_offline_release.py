@@ -28,12 +28,63 @@ from StellaSoraMaa.options import DEFAULT_OPTIONS_FILE
 from StellaSoraMaa.policy import Action, _event_fallback
 from StellaSoraMaa.perception import Snapshot, Token
 from StellaSoraMaa.ledger import RunLedger
+from StellaSoraMaa.startup import ensure_event_home
+from tools import jbxz_vision
 
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.1-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.11.2-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
+
+    def test_new_account_lobby_is_detected_without_art_text_or_player_identity(self):
+        # Real new-account OCR: wallpaper/nickname changed and the stylized
+        # "出发" was missed completely, while the two fixed toolbar rows read.
+        labels = ("活动", "商城", "基金", "待办", "任务", "心链", "采购", "委托", "招票")
+        tokens = [Token(label, 0.99, 40 + i * 100, 150 + (i % 2) * 140, 48, 26)
+                  for i, label in enumerate(labels)]
+        self.assertEqual(jbxz_vision.classify(tokens)[0], "main_lobby")
+
+    def test_sortie_menu_is_detected_when_event_label_is_missed(self):
+        labels = ("星塔探索", "悬赏试炼", "灾变防线", "联合讨伐", "猎影合围")
+        tokens = [Token(label, 0.99, 680, 200 + i * 80, 130, 30)
+                  for i, label in enumerate(labels)]
+        self.assertEqual(jbxz_vision.classify(tokens)[0], "sortie_menu")
+
+    def test_startup_navigates_new_account_lobby_to_event_home_after_transition_frame(self):
+        # Legacy v1.11.1 returned unknown on the first frame because 出发 was
+        # missing. Ensure we click through by layout, tolerate one transient
+        # unknown after navigating, and never guess an unrelated screen click.
+        lobby_tokens = [Token(t, 0.99, 100 + i * 70, 150, 48, 24) for i, t in enumerate(
+            ("活动", "商城", "基金", "待办", "任务", "心链", "采购", "委托"))]
+        sortie_tokens = [Token(t, 0.99, 930 + i * 10, 200 + i * 40, 100, 28) for i, t in enumerate(
+            ("悬赏试炼", "灾变防线", "联合讨伐"))]
+        screens = [
+            Snapshot("lobby", "main_lobby", lobby_tokens, ""),
+            Snapshot("sortie", "sortie_menu", sortie_tokens, ""),
+            Snapshot("transition", "unknown", [], ""),
+            Snapshot("home", "home", [], "", investigation_level=39, investigation_expandable=False),
+        ]
+
+        class Driver:
+            def __init__(self):
+                self.clicks: list[tuple[int, int]] = []
+                self.i = 0
+
+            def screenshot(self):
+                self.i += 1
+                return screens[self.i - 1] if self.i <= len(screens) else screens[-1]
+
+            def click(self, x, y):
+                self.clicks.append((x, y))
+
+        driver, logs = Driver(), []
+        result = ensure_event_home(driver, log=logs.append, analyze=lambda frame, **kw: frame, sleep=lambda _: None)
+        self.assertTrue(result.ok, result.reason)
+        self.assertEqual(result.state, {"level": 39, "expandable": False})
+        self.assertTrue(result.navigated)
+        self.assertEqual(driver.clicks, [(1154, 674), (966, 518)])
+        self.assertTrue(any("等待重读" in x for x in result.trail))
 
     def test_author_note_is_exact_original_txt(self):
         p = ROOT / "请先阅读-作者的话.txt"
