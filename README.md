@@ -33,6 +33,8 @@ start_stella_sora_maa.cmd --farm-investigation --depth 11 --authority 4
 
 所有日常设置都在 [`stella_sora_options.toml`](stella_sora_options.toml)，每项都有中文注释。可用记事本修改，下次启动生效；优先级为内置默认 < TOML < 本次命令行参数。查看实际生效值用 `--show-options`。
 
+默认窗口标题是官服的 `xtlr`。B 服等其他客户端请先查看游戏窗口标题，再把配置里 `[run]` 下的 `window_title` 改成完整实际标题（例如 `window_title = "xtlr_bilibili"`）；后台截图、预热、点击、拖拽与文字输入都会使用这个标题定位同一个游戏窗口。修改后可用 `--show-options` 确认。窗口标题是精确匹配，区分大小写且不是按进程名匹配。
+
 ## 开局预检
 
 真实运行（非 `--dry-run`）在任何问题之前完成三步：

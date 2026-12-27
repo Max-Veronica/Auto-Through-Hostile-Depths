@@ -14,6 +14,7 @@ import re
 import sys
 import tempfile
 import tomllib
+import types
 import unittest
 from unittest import mock
 
@@ -37,7 +38,7 @@ from tools import jbxz_vision
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.8-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.11.9-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
 
     def test_nearby_capture_width_is_normalized_without_touching_strategy_geometry(self):
@@ -586,6 +587,66 @@ class DriverOperationScopeTests(unittest.TestCase):
                 d.screenshot()
             self.assertEqual(end.call_count, 1)
             self.assertIsNone(d._driver)
+
+
+class ConfigurableWindowTitleTests(unittest.TestCase):
+    """One configured title must flow through preflight and every Maa operation."""
+
+    def test_toml_custom_title_wins_over_builtin_default(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "options.toml"
+            p.write_text('[run]\nwindow_title = "xtlr_bilibili"\n', encoding="utf-8")
+            cfg = RunConfig.from_env(options_path=p)
+            self.assertEqual(cfg.window_title, "xtlr_bilibili")
+            self.assertEqual(cfg.public_dict()["window_title"], "xtlr_bilibili")
+
+    def test_background_driver_forwards_custom_title_to_preflight_and_controller_factory(self):
+        from StellaSoraMaa.driver import MaaBackgroundDriver
+        fake = types.ModuleType("bg_driver")
+        calls = []
+
+        def find_window(title):
+            calls.append(("find", title))
+            return 0xB11B11
+
+        class FakeUnderlying:
+            def __init__(self, **kwargs):
+                calls.append(("Driver", kwargs))
+                self.hwnd = 0xB11B11
+
+        fake.find_window = find_window
+        fake.Driver = FakeUnderlying
+        d = object.__new__(MaaBackgroundDriver)
+        d.window_title = "xtlr_bilibili"
+        d._driver = None
+        d._ops = 0
+        d.reconnect_every = 6
+        d.hwnd = 0
+        with mock.patch.dict(sys.modules, {"bg_driver": fake}):
+            self.assertEqual(d._refresh_hwnd(), 0xB11B11)
+            self.assertEqual(d.hwnd, 0xB11B11)
+            created = d._new_driver()
+            self.assertIsInstance(created, FakeUnderlying)
+            self.assertEqual(created.hwnd, 0xB11B11)
+        self.assertEqual(calls[0], ("find", "xtlr_bilibili"))
+        self.assertEqual(calls[1], ("Driver", {"manage_window": False, "window_title": "xtlr_bilibili"}))
+
+    def test_underlying_driver_queries_configured_title_and_reports_it(self):
+        tools = str(ROOT / "tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import bg_driver
+        with mock.patch.object(bg_driver, "find_window", return_value=0) as lookup:
+            with self.assertRaisesRegex(RuntimeError, "xtlr_bilibili"):
+                bg_driver.Driver(manage_window=False, window_title="xtlr_bilibili")
+            lookup.assert_called_once_with("xtlr_bilibili")
+        with mock.patch.object(bg_driver, "find_window", return_value=0xB11B11) as lookup:
+            # Stop after the successful lookup and title binding: constructing
+            # the real native controller is outside these pure unit tests.
+            with mock.patch.object(bg_driver, "Win32Controller", side_effect=RuntimeError("stop after bind")):
+                with self.assertRaisesRegex(RuntimeError, "stop after bind"):
+                    bg_driver.Driver(manage_window=False, window_title="xtlr_bilibili")
+            lookup.assert_called_once_with("xtlr_bilibili")
 
 
 if __name__ == "__main__":

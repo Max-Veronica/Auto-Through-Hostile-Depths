@@ -32,7 +32,6 @@ from maa.define import MaaWin32ScreencapMethodEnum, MaaWin32InputMethodEnum  # n
 import numpy as np  # noqa: E402
 
 WORK = ROOT / "data" / "debug"
-WORK.mkdir(parents=True, exist_ok=True)
 from StellaSoraMaa import window_guard  # noqa: E402
 
 
@@ -62,10 +61,14 @@ class Driver:
     while reusing the controller between short-lived reconnects.
     """
 
-    def __init__(self, *, manage_window: bool = True):
-        hwnd = find_window("xtlr")
+    def __init__(self, *, manage_window: bool = True, window_title: str = "xtlr"):
+        window_title = str(window_title).strip()
+        if not window_title:
+            raise ValueError("window title must be non-empty")
+        self.window_title = window_title
+        hwnd = find_window(window_title)
         if not hwnd:
-            raise RuntimeError("xtlr window not found")
+            raise RuntimeError(f"window not found: {window_title!r}")
         self.hwnd = hwnd
         self.ctrl = None
         self._manage_window = bool(manage_window)
@@ -113,6 +116,7 @@ class Driver:
         if not j.succeeded:
             raise RuntimeError("screencap failed")
         img = j.get()
+        WORK.mkdir(parents=True, exist_ok=True)
         p = WORK / f"{name}.npy"
         np.save(p, img)
         print(f"shot {name} shape={img.shape} saved={p}")
@@ -139,8 +143,8 @@ class Driver:
         print(f"scroll {dx},{dy} ok={j.succeeded}")
 
 
-def run_actions(actions: list[dict], default_shot: str | None = None):
-    d = Driver()
+def run_actions(actions: list[dict], default_shot: str | None = None, *, window_title: str = "xtlr"):
+    d = Driver(window_title=window_title)
     try:
         for i, a in enumerate(actions):
             op = a.get("op", "shot")
@@ -207,14 +211,16 @@ def main() -> int:
     r = sub.add_parser("run")
     r.add_argument("file")
     r.add_argument("--shot", default=None)
+    for p in (s, c, g, k, sc, r):
+        p.add_argument("--window-title", default="xtlr", help="目标顶层窗口的完整标题（默认 xtlr）")
 
     args = ap.parse_args()
     if args.cmd == "run":
         actions = json.loads(Path(args.file).read_text(encoding="utf-8"))
-        run_actions(actions, args.shot)
+        run_actions(actions, args.shot, window_title=args.window_title)
         return 0
 
-    d = Driver()
+    d = Driver(window_title=args.window_title)
     try:
         if args.cmd == "shot":
             d.shot(args.name)

@@ -16,7 +16,7 @@ from . import window_guard
 class MaaBackgroundDriver:
     """复用 tools/bg_driver.py 已验证的 Win32/FramePool/PostMessage 路径。
 
-    不调用 CUA；不把窗口切到前台。若 xtlr 真正最小化在任务栏，只在一次截图/
+    不调用 CUA；不把窗口切到前台。若目标游戏窗口真正最小化在任务栏，只在一次截图/
     点击/拖拽/文字输入的持续时间内用 alpha=0 隐藏窗口承载 Maa，操作一结束就
     把窗口还原成普通、可用任务栏打开的最小化窗口。隐藏态不会跨操作保留，
     控制器则跨操作复用（每 6 次或失败时重连），兼顾后台截图稳定性和任务栏
@@ -60,7 +60,7 @@ class MaaBackgroundDriver:
         # 隐藏会话由 MaaBackgroundDriver 跨重连统一持有，释放单个控制器时
         # 绝不能顺带恢复/最小化窗口，否则每 6 次操作会闪一次。
         with contextlib.redirect_stdout(io.StringIO()):
-            return Driver(manage_window=False)
+            return Driver(manage_window=False, window_title=self.window_title)
 
     def _refresh_hwnd(self) -> int:
         import sys
@@ -72,7 +72,7 @@ class MaaBackgroundDriver:
 
         hwnd = find_window(self.window_title)
         if not hwnd:
-            raise RuntimeError("xtlr window not found")
+            raise RuntimeError(f"window not found: {self.window_title!r}")
         self.hwnd = hwnd
         return hwnd
 

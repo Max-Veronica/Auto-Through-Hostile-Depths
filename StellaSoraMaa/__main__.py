@@ -84,7 +84,7 @@ def doctor(cfg: RunConfig) -> int:
     print(f"  [i] investigation_cap={('Lv.' + str(cfg.investigation_cap)) if cfg.investigation_cap is not None else '自动：主页“待扩充”角标'} OCR=rapidocr threads{cfg.ocr_intra_threads}/{cfg.ocr_inter_threads}")
     print(f"  [i] max_minutes={cfg.max_minutes if cfg.max_minutes is not None else '不启用'} max_steps={cfg.max_steps if cfg.max_steps is not None else '不启用'} batch_mode={cfg.batch_mode} runs={cfg.batch_runs} max_runs={cfg.batch_max_runs}")
     learning = LearningStore()
-    learned_source = "runtime-sanitized" if LEARNED_FILE.is_file() else "bundled-v1.11.8"
+    learned_source = "runtime-sanitized" if LEARNED_FILE.is_file() else "bundled-v1.11.9"
     print(
         f"  [i] learned_rules={LEARNED_FILE} exists={LEARNED_FILE.exists()} "
         f"active_rules={len(learning.data.get('rules', []))} source={learned_source}"

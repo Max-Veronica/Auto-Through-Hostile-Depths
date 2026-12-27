@@ -356,7 +356,7 @@ def begin_hidden_restore(hwnd: int, *, wait: float = 0.20) -> bool:
         _user32.SetWindowLongPtrW(hwnd, _GWL_EXSTYLE, original | _PARK_BITS)
         if not _user32.SetLayeredWindowAttributes(hwnd, 0, 0, _LWA_ALPHA):
             _user32.SetWindowLongPtrW(hwnd, _GWL_EXSTYLE, original)
-            raise RuntimeError("无法为最小化的 xtlr 设置透明后台捕获状态")
+            raise RuntimeError("无法为目标游戏窗口设置透明后台捕获状态")
         _sessions[hwnd] = original
         _show_hidden(hwnd)
         if not _wait_until(lambda: not is_iconic(hwnd), wait):
