@@ -26,7 +26,7 @@ from StellaSoraMaa import window_guard
 from StellaSoraMaa.config import RunConfig, RunPaths
 from StellaSoraMaa.options import DEFAULT_OPTIONS_FILE
 from StellaSoraMaa.policy import Action, _event_fallback
-from StellaSoraMaa.perception import Snapshot, Token
+from StellaSoraMaa.perception import Snapshot, Token, _read_hud
 from StellaSoraMaa.ledger import RunLedger
 from StellaSoraMaa.startup import ensure_event_home
 from tools import jbxz_vision
@@ -34,8 +34,33 @@ from tools import jbxz_vision
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.2-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.11.3-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
+
+    def test_home_level_reads_adjacent_split_ocr_boxes(self):
+        # Real v1.11.2 new-account home frame: OCR split the bottom-left HUD
+        # into "Lv." and a separate nearby "6"; the old single-token regex
+        # returned None for all 8 preflight turns. Also make sure the nearby
+        # reward quantity is never mistaken for the player's level.
+        tokens = [
+            Token("调查等级", 0.998, 41, 612, 77, 27),
+            Token("下一奖励", 0.997, 170, 613, 50, 17),
+            Token("Lv.", 0.993, 39, 645, 64, 31),
+            Token("6", 0.998, 100, 646, 22, 23),
+            Token("15", 0.99, 185, 646, 24, 23),
+        ]
+        snap = Snapshot("live-home", "home", tokens, "")
+        _read_hud(tokens, snap)
+        self.assertEqual(snap.investigation_level, 6)
+        self.assertFalse(snap.investigation_expandable)
+
+        tokens_without_level = [
+            Token("Lv.", 0.993, 39, 645, 30, 31),
+            Token("15", 0.99, 185, 646, 24, 23),
+        ]
+        snap2 = Snapshot("live-home-no-level", "home", tokens_without_level, "")
+        _read_hud(tokens_without_level, snap2)
+        self.assertIsNone(snap2.investigation_level)
 
     def test_new_account_lobby_is_detected_without_art_text_or_player_identity(self):
         # Real new-account OCR: wallpaper/nickname changed and the stylized

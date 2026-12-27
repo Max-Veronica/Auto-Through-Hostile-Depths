@@ -237,6 +237,31 @@ def _read_hud(tokens: list[Token], snap: Snapshot) -> None:
             if "/" in txt or "／" in txt:
                 snap.roster_text = txt
     # OCR sometimes merges "2万送屋" etc. Do not mistake those for gold.
+    if snap.screen == "home" and snap.investigation_level is None:
+        # 新号实机（v1.11.2）上，左下角会被 OCR 拆成相邻两个框：
+        # "Lv."@(39,645,w64,h31) 和 "6"@(100,646,w22,h23)。
+        # 单 token 正则永远读不到数字，预检会一直以为“读数未完整”。
+        # 只在主页左下角把同一行、紧邻标签右侧的纯数字拼回等级。
+        label_re = re.compile(r"(?:(?:[Ll][vV])[.,，]?|等级)[:：]?")
+        for lab in tokens:
+            if lab.x >= 300 or lab.y <= 570 or not label_re.fullmatch(lab.text.strip()):
+                continue
+            cy = lab.y + lab.h / 2.0
+            right_limit = lab.x + lab.w + 50
+            digits: list[tuple[int, int]] = []
+            for t in tokens:
+                if t is lab or t.x < lab.x or t.x >= 300 or t.x > right_limit:
+                    continue
+                if abs((t.y + t.h / 2.0) - cy) > max(14.0, lab.h * 0.65):
+                    continue
+                s = "".join(t.text.split())
+                if re.fullmatch(r"\d{1,3}", s):
+                    digits.append((t.x, int(s)))
+            if digits:
+                v = min(digits)[1]
+                if 1 <= v <= 100:
+                    snap.investigation_level = v
+                    break
 
 
 def _refresh_is_banned(tokens: list[Token]) -> bool:
