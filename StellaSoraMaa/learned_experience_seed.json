@@ -1,0 +1,1525 @@
+{
+  "version": 2,
+  "updated_at": "2026-12-26T09:44:00",
+  "profile": "verified-offline-seed-v1",
+  "rules": [
+    {
+      "signature": "b5fb75d70d61f73e",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "07b69f1397461aef",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "利息扩容",
+        "reason": "旧版实战验证有效的本地探索选择：利息扩容",
+        "x": 297,
+        "y": 300,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-3"
+      ]
+    },
+    {
+      "signature": "83da2360b1d446d5",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 315,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1",
+        "2-2"
+      ]
+    },
+    {
+      "signature": "06f8fc25eea5ff33",
+      "screen": "event_options",
+      "title": "你或许可以避让，但这座塔对你的“探寻”，并不会因为一时的逃避",
+      "action": {
+        "kind": "click",
+        "label": "不与它接触",
+        "reason": "旧版实战验证有效的本地探索选择：不与它接触",
+        "x": 909,
+        "y": 307,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "72fe7370dd826655",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "厚积薄发",
+        "reason": "旧版实战验证有效的本地探索选择：厚积薄发",
+        "x": 298,
+        "y": 299,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-1"
+      ]
+    },
+    {
+      "signature": "17c5d30a594a7325",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "婉拒邀请",
+        "reason": "旧版实战验证有效的本地探索选择：婉拒邀请",
+        "x": 909,
+        "y": 306,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-6"
+      ]
+    },
+    {
+      "signature": "976fd6bcd9c51abd",
+      "screen": "event_options",
+      "title": "手而归。",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "f0ebf4de0209798c",
+      "screen": "event_options",
+      "title": "你或许可以避让，但这座塔对你的“探寻”，并不会因为一时的逃避",
+      "action": {
+        "kind": "click",
+        "label": "不与它接触",
+        "reason": "旧版实战验证有效的本地探索选择：不与它接触",
+        "x": 910,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "bbf83ff90de37f66",
+      "screen": "event_options",
+      "title": "鼠总裁慢条斯理地放下茶杯，从桌下取出几份申请表推到你面前。",
+      "action": {
+        "kind": "click",
+        "label": "不提交任何申请",
+        "reason": "旧版实战验证有效的本地探索选择：不提交任何申请",
+        "x": 853,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "5d3092ad6d316e9c",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "启动资金",
+        "reason": "旧版实战验证有效的本地探索选择：启动资金",
+        "x": 296,
+        "y": 298,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-3"
+      ]
+    },
+    {
+      "signature": "e29dd6d3dac28b76",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "感受缝隙",
+        "reason": "旧版实战验证有效的本地探索选择：感受缝隙",
+        "x": 910,
+        "y": 437,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "2c9721db08f80687",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "将手伸进去点赞",
+        "reason": "旧版实战验证有效的本地探索选择：将手伸进去点赞",
+        "x": 909,
+        "y": 580,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "c87ae75eb485dbcb",
+      "screen": "event_options",
+      "title": "“请放心选购！”它再次催促，语气依旧热情，“本机从不让顾客空",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 315,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "09f43531285e1edf",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "婉拒邀请",
+        "reason": "旧版实战验证有效的本地探索选择：婉拒邀请",
+        "x": 909,
+        "y": 315,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "29087946390ee113",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "把手留在自己身上",
+        "reason": "旧版实战验证有效的本地探索选择：把手留在自己身上",
+        "x": 909,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "be5ad40accdececb",
+      "screen": "event_options",
+      "title": "“请放心选购！”它再次催促，语气依旧热情，“本机从不让顾客空",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 3,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6",
+        "2-2"
+      ]
+    },
+    {
+      "signature": "bb20224df28072a4",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "fceffcfed2be1d40",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "不与它接触",
+        "reason": "旧版实战验证有效的本地探索选择：不与它接触",
+        "x": 900,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "a87afb5c24bc003d",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "丢硬币许愿",
+        "reason": "旧版实战验证有效的本地探索选择：丢硬币许愿",
+        "x": 910,
+        "y": 447,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "c6ad94022d786d26",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "命运赌约",
+        "reason": "旧版实战验证有效的本地探索选择：命运赌约",
+        "x": 641,
+        "y": 299,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 10,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-6"
+      ]
+    },
+    {
+      "signature": "63dabbeb10124e95",
+      "screen": "event_options",
+      "title": "127",
+      "action": {
+        "kind": "click",
+        "label": "检查雕塑嘴巴的结构",
+        "reason": "旧版实战验证有效的本地探索选择：检查雕塑嘴巴的结构",
+        "x": 872,
+        "y": 447,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "196d95a9e50f6ef3",
+      "screen": "event_options",
+      "title": "你或许可以避让，但这座塔对你的“探寻”，并不会因为一时的逃避",
+      "action": {
+        "kind": "click",
+        "label": "伸手摸索",
+        "reason": "旧版实战验证有效的本地探索选择：伸手摸索",
+        "x": 907,
+        "y": 446,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 6,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "5f75d6d8f359b145",
+      "screen": "event_options",
+      "title": "你或许可以避让，但这座塔对你的“探寻”，并不会因为一时的逃避",
+      "action": {
+        "kind": "click",
+        "label": "闭眼感受缝隙",
+        "reason": "旧版实战验证有效的本地探索选择：闭眼感受缝隙",
+        "x": 910,
+        "y": 437,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "01fb03485e9a241d",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "检查雕塑嘴巴的结构",
+        "reason": "旧版实战验证有效的本地探索选择：检查雕塑嘴巴的结构",
+        "x": 872,
+        "y": 447,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "de4f3ead0c82a8e3",
+      "screen": "event_options",
+      "title": "“请放心选购！”它再次催促，语气依旧热情，“本机从不让顾客空",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "15959a92fd7700e6",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "不与它接触",
+        "reason": "旧版实战验证有效的本地探索选择：不与它接触",
+        "x": 910,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-6"
+      ]
+    },
+    {
+      "signature": "8a134de493454c23",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "把手留在自己身上",
+        "reason": "旧版实战验证有效的本地探索选择：把手留在自己身上",
+        "x": 850,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "28e7f1a19340bcf5",
+      "screen": "event_options",
+      "title": "鼠总裁慢条斯理地放下茶杯，从桌下取出几份申请表推到你面前。",
+      "action": {
+        "kind": "click",
+        "label": "不提交任何申请",
+        "reason": "旧版实战验证有效的本地探索选择：不提交任何申请",
+        "x": 853,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "0d5e867e4ed6b719",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "感受缝隙",
+        "reason": "旧版实战验证有效的本地探索选择：感受缝隙",
+        "x": 910,
+        "y": 437,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-6"
+      ]
+    },
+    {
+      "signature": "5ec0e789dc7288df",
+      "screen": "event_options",
+      "title": "你或许可以避让，但这座塔对你的“探寻”，并不会因为一时的逃避",
+      "action": {
+        "kind": "click",
+        "label": "不与它接触",
+        "reason": "旧版实战验证有效的本地探索选择：不与它接触",
+        "x": 909,
+        "y": 307,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "5d82b3f868da1f42",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "把手留在自己身上",
+        "reason": "旧版实战验证有效的本地探索选择：把手留在自己身上",
+        "x": 900,
+        "y": 305,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3",
+        "2-5"
+      ]
+    },
+    {
+      "signature": "06ea75909c4f6f7f",
+      "screen": "event_options",
+      "title": "“请放心选购！”它再次催促，语气依旧热情，“本机从不让顾客空",
+      "action": {
+        "kind": "click",
+        "label": "什么都不买",
+        "reason": "旧版实战验证有效的本地探索选择：什么都不买",
+        "x": 834,
+        "y": 316,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "d6ff48aaffed97a2",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "危阵重组",
+        "reason": "旧版实战验证有效的本地探索选择：危阵重组",
+        "x": 984,
+        "y": 299,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-5"
+      ]
+    },
+    {
+      "signature": "889646680befec7a",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "危阵重组",
+        "reason": "旧版实战验证有效的本地探索选择：危阵重组",
+        "x": 985,
+        "y": 290,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 16,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-5"
+      ]
+    },
+    {
+      "signature": "5c990236173b9fdb",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "危阵重组",
+        "reason": "旧版实战验证有效的本地探索选择：危阵重组",
+        "x": 985,
+        "y": 289,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-5"
+      ]
+    },
+    {
+      "signature": "bee5f9c6098d05bb",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "魔物生态学说",
+        "reason": "旧版实战验证有效的本地探索选择：魔物生态学说",
+        "x": 984,
+        "y": 298,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "1a0ec745bc58355d",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "魔物生态学说",
+        "reason": "旧版实战验证有效的本地探索选择：魔物生态学说",
+        "x": 985,
+        "y": 262,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "b55c0dcfd13c027e",
+      "screen": "event_options",
+      "title": null,
+      "action": {
+        "kind": "click",
+        "label": "魔物生态学说",
+        "reason": "旧版实战验证有效的本地探索选择：魔物生态学说",
+        "x": 984,
+        "y": 262,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 19,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "62f842fdb5082721",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "说一句真话，再说一句假话",
+        "reason": "旧版实战验证有效的本地探索选择：说一句真话，再说一句假话",
+        "x": 900,
+        "y": 447,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 28,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "1342077493e9818e",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "说一句真话，再说一句假话",
+        "reason": "旧版实战验证有效的本地探索选择：说一句真话，再说一句假话",
+        "x": 900,
+        "y": 447,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.4,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "d1e8873825f71b99",
+      "screen": "event_options",
+      "title": "鼠总裁慢条斯理地放下茶杯，从桌下取出几份申请表推到你面前。",
+      "action": {
+        "kind": "click",
+        "label": "填写行动补助申请",
+        "reason": "旧版实战验证有效的本地探索选择：填写行动补助申请",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "711116c1feab8cb6",
+      "screen": "event_options",
+      "title": "申请表只有一页，附件却有厚厚一。",
+      "action": {
+        "kind": "click",
+        "label": "申请追加行动补助",
+        "reason": "旧版实战验证有效的本地探索选择：申请追加行动补助",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6",
+        "2-2"
+      ]
+    },
+    {
+      "signature": "6d4a8c9817bbd8d7",
+      "screen": "event_options",
+      "title": "追加补助需要提供经费不足的证明，而开具这份证明，又需要先明确追",
+      "action": {
+        "kind": "click",
+        "label": "申请特别追加行动补助",
+        "reason": "旧版实战验证有效的本地探索选择：申请特别追加行动补助",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "8a46e0112e4e9314",
+      "screen": "event_options",
+      "title": "鼠总裁慢条斯理地放下茶杯，从桌下取出几份申请表推到你面前。",
+      "action": {
+        "kind": "click",
+        "label": "填写行动补助申请",
+        "reason": "旧版实战验证有效的本地探索选择：填写行动补助申请",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-2"
+      ]
+    },
+    {
+      "signature": "4587115ef81d46c6",
+      "screen": "event_options",
+      "title": "人偶许诺会给你令人满意的报酬。你看着她们没有表情的脸庞，无",
+      "action": {
+        "kind": "click",
+        "label": "婉拒邀请",
+        "reason": "旧版实战验证有效的本地探索选择：婉拒邀请",
+        "x": 1000,
+        "y": 321,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-5"
+      ]
+    },
+    {
+      "signature": "cf2d6ec9d5d03e77",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "问雕塑往事",
+        "reason": "旧版实战验证有效的本地探索选择：问雕塑往事",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "378ed4460d4981ad",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "问雕塑往事",
+        "reason": "旧版实战验证有效的本地探索选择：问雕塑往事",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "6c5793f8ead5ed3e",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "坦诚说出感激",
+        "reason": "旧版实战验证有效的本地探索选择：坦诚说出感激",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "61e32ec9b92f056f",
+      "screen": "event_options",
+      "title": "鼠总裁慢条斯理地放下茶杯，从桌下取出几份申请表推到你面前。",
+      "action": {
+        "kind": "click",
+        "label": "申请人员支援",
+        "reason": "旧版实战验证有效的本地探索选择：申请人员支援",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "5783c2083e8391f6",
+      "screen": "event_options",
+      "title": "你填写了人员支援申请表。鼠总裁审阅后，要求你解释为何已有同伴协助，却仍需要支援。",
+      "action": {
+        "kind": "click",
+        "label": "结束办理",
+        "reason": "旧版实战验证有效的本地探索选择：结束办理",
+        "x": 1000,
+        "y": 321,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-6"
+      ]
+    },
+    {
+      "signature": "699f6e9219e2556f",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "离开",
+        "reason": "旧版实战验证有效的本地探索选择：离开",
+        "x": 1000,
+        "y": 321,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-2"
+      ]
+    },
+    {
+      "signature": "9ed7115ad6953592",
+      "screen": "event_options",
+      "title": "金币投入后，自动售货神器发出了热烈的庆祝声。你获得了一份补",
+      "action": {
+        "kind": "click",
+        "label": "离开",
+        "reason": "旧版实战验证有效的本地探索选择：离开",
+        "x": 1000,
+        "y": 321,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 2,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-2"
+      ]
+    },
+    {
+      "signature": "0ff7933f1ea83935",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "请她们统合意见",
+        "reason": "旧版实战验证有效的本地探索选择：请她们统合意见",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-5"
+      ]
+    },
+    {
+      "signature": "d91d1360d498a486",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "请雕塑吃点东西",
+        "reason": "旧版实战验证有效的本地探索选择：请雕塑吃点东西",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "b451d61913caf29c",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "说一句真话，再说一句假话。",
+        "reason": "旧版实战验证有效的本地探索选择：说一句真话，再说一句假话。",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-6"
+      ]
+    },
+    {
+      "signature": "d1c4d562ec49d7d5",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "申请指挥培训",
+        "reason": "旧版实战验证有效的本地探索选择：申请指挥培训",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-1"
+      ]
+    },
+    {
+      "signature": "55e3b513ba0ea2f6",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "提起行李箱",
+        "reason": "旧版实战验证有效的本地探索选择：提起行李箱",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "5992ca45783b9d60",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "请雕塑吃点东西。",
+        "reason": "旧版实战验证有效的本地探索选择：请雕塑吃点东西。",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "56ce741879f2b585",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "把手伸进去",
+        "reason": "旧版实战验证有效的本地探索选择：把手伸进去",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    },
+    {
+      "signature": "1e9a8c2c29636c30",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "坦诚说出对同伴的感激",
+        "reason": "旧版实战验证有效的本地探索选择：坦诚说出对同伴的感激",
+        "x": 1000,
+        "y": 450,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "1-3"
+      ]
+    },
+    {
+      "signature": "c9121a80ea3de1af",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "申请指挥培训。",
+        "reason": "旧版实战验证有效的本地探索选择：申请指挥培训。",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-2"
+      ]
+    },
+    {
+      "signature": "8e14f3fe75349a99",
+      "screen": "event_options",
+      "title": "100",
+      "action": {
+        "kind": "click",
+        "label": "结束办理",
+        "reason": "旧版实战验证有效的本地探索选择：结束办理",
+        "x": 1000,
+        "y": 321,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "2-2"
+      ]
+    },
+    {
+      "signature": "19f54f27aeaef44e",
+      "screen": "event_options",
+      "title": "你靠近雕塑，不由得有些紧张。一张便签掉落到你面前，上面写",
+      "action": {
+        "kind": "click",
+        "label": "把手伸进去",
+        "reason": "旧版实战验证有效的本地探索选择：把手伸进去",
+        "x": 1000,
+        "y": 583,
+        "x2": null,
+        "y2": null,
+        "duration_ms": 700,
+        "seconds": 1.3,
+        "expect": ""
+      },
+      "source": "local-confirmed",
+      "success_count": 1,
+      "fail_count": 0,
+      "first_seen": "2026-12-24T00:00:00",
+      "nodes": [
+        "3-6"
+      ]
+    }
+  ],
+  "milestones": [],
+  "runs": []
+}

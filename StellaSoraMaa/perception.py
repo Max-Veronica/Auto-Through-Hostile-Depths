@@ -40,6 +40,35 @@ def _int(s: str) -> int | None:
     return int(m.group(0)) if m else None
 
 
+def normalize_frame(frame: Any) -> np.ndarray:
+    """把接近 1280×720 的真机截帧归一到策略坐标系。
+
+    游戏内容仍保持 1280×720 的几何比例，但部分 DPI/窗口边框组合下
+    MaaFramework FramePool 会返回 1279×720（其余桌面会话曾返回 1280×720）。
+    v1.10 起的棋盘、事件、装备识别都以 1280×720 为准；宽差 1 像素曾被
+    整帧拒绝，表现就是板凳/主战/后援永远为空，只买人却不上阵。这里只在
+    原图紧邻标准尺寸时补最后一行/列或裁掉多余边缘，不做缩放、不移动窗口、
+    不改变任何策略阈值。明显不同的画面尺寸保持原样，交给上层判为不支持。
+    """
+    a = np.asarray(frame)
+    if a.ndim not in (2, 3):
+        return a
+    h, w = a.shape[:2]
+    if h == 720 and w == 1280:
+        return a
+    if abs(h - 720) > 2 or abs(w - 1280) > 2:
+        return a
+    shape = (720, 1280) + a.shape[2:]
+    out = np.empty(shape, dtype=a.dtype)
+    hh, ww = min(h, 720), min(w, 1280)
+    out[:hh, :ww] = a[:hh, :ww]
+    if hh < 720:
+        out[hh:, :ww] = out[hh - 1:hh, :ww]
+    if ww < 1280:
+        out[:, ww:] = out[:, ww - 1:ww]
+    return np.ascontiguousarray(out)
+
+
 @dataclass
 class Offer:
     slot: int
@@ -450,6 +479,7 @@ def _event_option_rows(frame: np.ndarray, tokens: list[Token]) -> list[dict[str,
 
 def analyze_frame(frame: np.ndarray, *, label: str = "<live>", deep_ocr: bool = True) -> Snapshot:
     """识别一帧。deep_ocr=True 时对商店未读出的卡位做放大重试。"""
+    frame = normalize_frame(frame)
     tokens = base_vision.recognize(frame)
     base, hits = base_vision.classify(tokens)
     screen = _override_screen(base, tokens)
@@ -576,7 +606,7 @@ def detect_inventory_items(frame: Any) -> list[dict[str, Any]]:
     """
     if frame is None:
         return []
-    a = np.asarray(frame)
+    a = normalize_frame(frame)
     if a.ndim != 3 or a.shape[0] != 720 or a.shape[1] != 1280:
         return []
     try:
@@ -626,7 +656,7 @@ def occupancy(frame: np.ndarray) -> dict[str, Any]:
     """
     if frame is None:
         return {"bench": [], "main": [], "support": []}
-    a = np.asarray(frame)
+    a = normalize_frame(frame)
     if a.ndim != 3 or a.shape[0] != 720 or a.shape[1] != 1280:
         return {"bench": [], "main": [], "support": []}
     import cv2

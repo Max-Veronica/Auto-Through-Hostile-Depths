@@ -14,6 +14,15 @@ from .perception import Snapshot
 from .policy import Action
 
 
+# 随包携带的旧版实战验证经验。它只包含游戏画面签名、点击位置和成功/失败次数；
+# 不包含账号、UID、截图、机器路径或任何联网配置。首次运行后新确认的规则只写入
+# 本机 data/learned_rules.json，不修改这份只读种子。
+BUNDLED_EXPERIENCE = Path(__file__).with_name("learned_experience_seed.json")
+# 只有文字明确可核对的契机选项才允许复用经验坐标。未知画面可能只是
+# 胜利结算/加载漫画/转场，绝不能凭旧规则的模糊签名去点一个历史坐标。
+LEARNABLE_SCREENS = frozenset({"event_options"})
+
+
 def scene_signature(snap: Snapshot) -> str:
     """事件文本中的金币/数字常变化；用屏幕+标题+折叠数字后的文本做稳定键。"""
     option_text = "".join(t.text for t in snap.tokens if t.x > 700 and t.y > 250)
@@ -27,10 +36,20 @@ class LearningStore:
         self.markdown_path = markdown_path or LEARNED_MARKDOWN
         self.enabled = bool(enabled)
         self.data: dict[str, Any] = {"version": 2, "updated_at": None, "rules": [], "milestones": [], "runs": []}
-        if self.enabled and self.path.is_file():
+        source = self.path if self.path.is_file() else BUNDLED_EXPERIENCE
+        if self.enabled and source.is_file():
             try:
-                loaded = json.loads(self.path.read_text(encoding="utf-8"))
+                loaded = json.loads(source.read_text(encoding="utf-8"))
                 if isinstance(loaded, dict) and isinstance(loaded.get("rules"), list):
+                    # 旧版运行库可能仍存有 screen=unknown 的历史坐标规则；
+                    # 加载时直接剔除，下一次 save 会把清理后的表写回。
+                    loaded["rules"] = [
+                        r for r in loaded["rules"]
+                        if isinstance(r, dict)
+                        and r.get("screen") in LEARNABLE_SCREENS
+                        and isinstance(r.get("action"), dict)
+                        and r["action"].get("kind") in {"click", "drag"}
+                    ]
                     self.data = loaded
                     self.data.setdefault("milestones", [])
                     self.data.setdefault("runs", [])
@@ -58,9 +77,13 @@ class LearningStore:
     def suggest(self, snap: Snapshot) -> Action | None:
         if not self.enabled:
             return None
+        if snap.screen not in LEARNABLE_SCREENS:
+            return None
         sig = scene_signature(snap)
         r = self._find(sig)
-        if not r or int(r.get("success_count", 0)) <= 0 or int(r.get("fail_count", 0)) > int(r.get("success_count", 0)):
+        if (not r or r.get("screen") != snap.screen
+                or int(r.get("success_count", 0)) <= 0
+                or int(r.get("fail_count", 0)) > int(r.get("success_count", 0))):
             return None
         try:
             a = Action.from_dict(r["action"], source="learned-rule")
@@ -74,7 +97,7 @@ class LearningStore:
             return
         if action.kind not in {"click", "drag", "wait"}:
             return
-        if snap.screen in {"story", "event_story", "unit_detail"}:
+        if action.kind == "wait" or snap.screen not in LEARNABLE_SCREENS:
             return
         sig = scene_signature(snap)
         self.pending.append({
@@ -152,7 +175,7 @@ class LearningStore:
         reason: str = "",
         metrics: dict[str, Any] | None = None,
     ) -> None:
-        """追加一局的可审计运行摘要；不保存截图/API密钥/临时状态。
+        """追加一局的可审计运行摘要；不保存截图、凭据或临时状态。
 
         这是“运行中自我迭代”的账本：规则即时晋升负责改进决策，本摘要负责保留
         每局结果，便于下一轮比较策略是否真的有效。调试性停在 stop_at_screen/
@@ -180,7 +203,7 @@ class LearningStore:
         lines = [
             "# 11 · StellaSoraMaa 自动程序现场经验",
             "",
-            "> 本文件由 `StellaSoraMaa.learning` 自动维护。未记录场景的离线兜底动作先作为候选在内存中挂起；执行后实际越过该节点才晋升为已确认规则并写盘。后续同签名优先复用，重复成功会累加成功次数。",
+            "> 本文件由 `StellaSoraMaa.learning` 自动维护。程序自带旧版实战确认的离线经验种子；新场景先用本地保守兜底，执行后**实际越过该节点**才晋升为已确认规则并写盘。后续同签名优先复用，重复成功会累加成功次数。",
             "",
             f"- 更新时间：{self.data.get('updated_at')}",
             f"- 规则数：{len(self.data.get('rules', []))}",
@@ -219,7 +242,7 @@ class LearningStore:
             "",
             "## 说明",
             "",
-            "- 本文件只记录程序新增并经实际运行检验的规则，不复制内置策略表。",
+            "- 首次启动读取随包的旧版实战验证经验；之后这里追加程序新确认并经实际运行检验的规则。",
             "- 同一屏幕签名若之后失败次数超过成功次数，本地会撤回优先使用并回落到基础策略。",
             "- `--no-self-evolve` 或 `STELLASORAMAA_SELF_EVOLVE=0` 可整局关闭经验读取、晋升与轨迹记录。",
             "- 证据截图与结构化事件流分别在 `data/evidence/<run>` 与 `data/runs/<run>/events.jsonl`。",

@@ -4,4 +4,4 @@
 也不连接任何网络服务。
 """
 
-__version__ = "1.11.3-offline"
+__version__ = "1.11.8-offline"

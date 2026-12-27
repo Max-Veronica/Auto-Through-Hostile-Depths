@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import ast
 from dataclasses import fields
+import copy
 import hashlib
+import json
 from pathlib import Path
 import re
 import sys
@@ -26,16 +28,35 @@ from StellaSoraMaa import window_guard
 from StellaSoraMaa.config import RunConfig, RunPaths
 from StellaSoraMaa.options import DEFAULT_OPTIONS_FILE
 from StellaSoraMaa.policy import Action, _event_fallback
-from StellaSoraMaa.perception import Snapshot, Token, _read_hud
+from StellaSoraMaa.perception import Snapshot, Token, _read_hud, normalize_frame
 from StellaSoraMaa.ledger import RunLedger
+from StellaSoraMaa.learning import BUNDLED_EXPERIENCE, LearningStore, scene_signature
 from StellaSoraMaa.startup import ensure_event_home
 from tools import jbxz_vision
 
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.3-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.11.8-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
+
+    def test_nearby_capture_width_is_normalized_without_touching_strategy_geometry(self):
+        # A real v1.11.6 capture was 1279×720 on the same 1280×720 game UI.
+        # The old strict check made every board/bench look empty; only the
+        # frame transport size is normalized here, never the policy thresholds.
+        import numpy as np
+
+        raw = np.zeros((720, 1279, 3), dtype=np.uint8)
+        raw[:, -1, :] = 177
+        got = normalize_frame(raw)
+        self.assertEqual(got.shape, (720, 1280, 3))
+        self.assertEqual(int(got[0, 1278, 0]), 177)
+        self.assertEqual(int(got[719, 1279, 0]), 177)
+        self.assertTrue(np.array_equal(got[:, :1279, :], raw))
+        already = np.zeros((720, 1280, 3), dtype=np.uint8)
+        self.assertIs(normalize_frame(already), already)
+        other = np.zeros((640, 360, 3), dtype=np.uint8)
+        self.assertIs(normalize_frame(other), other)
 
     def test_home_level_reads_adjacent_split_ocr_boxes(self):
         # Real v1.11.2 new-account home frame: OCR split the bottom-left HUD
@@ -140,10 +161,122 @@ class OfflineReleaseTests(unittest.TestCase):
             re.I,
         )
         paths = list((ROOT / "StellaSoraMaa").glob("*.py")) + list((ROOT / "tools").glob("*.py"))
-        paths += [ROOT / "stella_sora_options.toml", ROOT / "README.md"]
+        paths += [ROOT / "stella_sora_options.toml", ROOT / "README.md", BUNDLED_EXPERIENCE]
         for p in paths:
             text = p.read_text(encoding="utf-8")
             self.assertIsNone(forbidden.search(text), f"online-provider residue in {p.relative_to(ROOT)}")
+
+    def test_offline_seed_restores_verified_exploration_rules_only(self):
+        # v1.11.0 shipped a clean policy but lost the runtime-learned decisions
+        # from the earlier best runs. The package now carries only positive
+        # progression choices, relabelled as local offline experience.
+        data = json.loads(BUNDLED_EXPERIENCE.read_text(encoding="utf-8"))
+        rules = data["rules"]
+        self.assertEqual(len(rules), 63)
+        self.assertEqual(data.get("runs", []), [])
+        self.assertEqual(data.get("milestones", []), [])
+        self.assertTrue(all(r["source"] == "local-confirmed" for r in rules))
+        self.assertTrue(all(r["action"]["kind"] == "click" and r["success_count"] > 0 for r in rules))
+        self.assertTrue(all(r["screen"] == "event_options" for r in rules))
+        labels = {r["action"]["label"] for r in rules}
+        for wanted in (
+            "利息扩容", "厚积薄发", "启动资金", "命运赌约", "危阵重组", "魔物生态学说",
+            "说一句真话，再说一句假话", "填写行动补助申请", "申请追加行动补助",
+        ):
+            self.assertIn(wanted, labels)
+        for removed in ("购买倾家荡产大礼包。", "投币购买别致体验", "续探索", "模型建议等待",
+                        "确认探索", "选择扑通", "我来了"):
+            self.assertNotIn(removed, labels)
+        raw = BUNDLED_EXPERIENCE.read_text(encoding="utf-8")
+        forbidden = re.compile(
+            "|".join(["deep" + "seek", "api_" + "key", "authorization", "bearer", r"https?://", "admi" + "nistrator", r"\buid\b"]),
+            re.I,
+        )
+        self.assertIsNone(forbidden.search(raw))
+
+    def test_learning_store_loads_bundled_experience_when_no_runtime_history_exists(self):
+        with tempfile.TemporaryDirectory() as td:
+            store = LearningStore(Path(td) / "no-history-yet.json", Path(td) / "experience.md")
+            self.assertTrue(store.enabled)
+            self.assertEqual(len(store.data["rules"]), 63)
+            best = next(r for r in store.data["rules"] if r["action"]["label"] == "魔物生态学说" and r["success_count"] == 19)
+            snap = Snapshot("replay", "event_options", [], "")
+            with mock.patch("StellaSoraMaa.learning.scene_signature", return_value=best["signature"]):
+                action = store.suggest(snap)
+            self.assertIsNotNone(action)
+            self.assertEqual(action.label, "魔物生态学说")
+            self.assertEqual(action.source, "learned-rule")
+            self.assertEqual((action.x, action.y), (984, 262))
+
+    def test_unknown_screen_coordinates_are_never_learned_or_reused(self):
+        """Regression for v1.11.7: generic unknown layouts must not become clicks."""
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "rules.json"
+            raw = json.loads(BUNDLED_EXPERIENCE.read_text(encoding="utf-8"))
+            unknown = {
+                "signature": "6ddaccc3d03a6ffd", "screen": "unknown", "title": None,
+                "action": {"kind": "click", "label": "确认探索", "reason": "stale",
+                           "x": 796, "y": 508, "duration_ms": 700, "seconds": 1.4, "expect": ""},
+                "source": "local-confirmed", "success_count": 99, "fail_count": 0,
+            }
+            good = copy.deepcopy(raw["rules"][0])
+            path.write_text(json.dumps({"version": 2, "rules": [good, unknown]}), encoding="utf-8")
+            store = LearningStore(path, Path(td) / "experience.md")
+            self.assertEqual([r["screen"] for r in store.data["rules"]], ["event_options"])
+            snap = Snapshot("comic", "unknown", [], "水温测试温泉是不是太烫了")
+            # Even if an old runtime file somehow held a matching unknown hash,
+            # the guard refuses it before any coordinate can be returned.
+            store.data["rules"].append(unknown)
+            with mock.patch("StellaSoraMaa.learning.scene_signature", return_value=unknown["signature"]):
+                self.assertIsNone(store.suggest(snap))
+            fresh = Snapshot("shop-like-unknown", "unknown", [], "")
+            with mock.patch("StellaSoraMaa.learning.scene_signature", return_value=good["signature"]):
+                self.assertIsNone(store.suggest(fresh))
+            # And unknown screens are never queued for promotion.
+            store.data["rules"] = []
+            store.remember_candidate(snap, Action("click", "bad", "bad", x=796, y=508, seconds=1.4), "1-4")
+            self.assertEqual(store.pending, [])
+
+    def test_agent_patiently_waits_on_unknown_comic_and_never_clicks(self):
+        """Simulate the real v1.11.7 three-second opening comic; no guard_stop at frame 5."""
+        import numpy as np
+        from StellaSoraMaa import agent as agent_mod
+        from StellaSoraMaa.agent import AutomationAgent
+
+        class TrapLearning:
+            enabled = True
+            def __init__(self): self.calls = 0
+            def suggest(self, snap):
+                self.calls += 1
+                return Action("click", "确认探索", "stale unknown rule", source="learned-rule",
+                              x=796, y=508, seconds=1.4)
+            def confirm_if_passed(self, led): return []
+            def remember_candidate(self, *a): raise AssertionError("unknown must not be promoted")
+            def record_run(self, **kw): pass
+
+        class Driver:
+            def __init__(self): self.clicks = []; self.shots = 0
+            def screenshot(self): self.shots += 1; return np.zeros((720, 1280, 3), dtype=np.uint8)
+            def click(self, x, y): self.clicks.append((x, y)); return True
+            def drag(self, *a): return False
+
+        snap = Snapshot("comic", "unknown", [
+            Token("水温测试", 0.99, 600, 150, 220, 34),
+            Token("温泉是不是有点太烫了", 0.99, 780, 330, 300, 30),
+        ], "水温测试温泉是不是有点太烫了")
+        with tempfile.TemporaryDirectory() as td:
+            learning, driver = TrapLearning(), Driver()
+            cfg = RunConfig(max_steps=45, target_depth=2, fast=True)
+            paths = RunPaths.create(Path(td), evidence=False)
+            runner = AutomationAgent(driver, cfg, paths, log=lambda s: None, learning=learning)
+            with mock.patch.object(agent_mod, "analyze_frame", return_value=snap), \
+                 mock.patch.object(agent_mod, "sleep_seconds", lambda _: None):
+                result = runner.run()
+            self.assertEqual(result.code, "unknown_stuck")
+            self.assertEqual(driver.clicks, [])
+            self.assertEqual(learning.calls, 0)
+            # The 40th unknown frame ends safely before issuing an input.
+            self.assertEqual(result.steps, 39)
 
     def test_shipped_application_has_no_network_imports_or_calls(self):
         network_modules = {"socket", "ssl", "http", "urllib", "requests", "httpx"}
@@ -195,7 +328,9 @@ class _FakeUser32:
     def __init__(self, *, iconic: bool, style: int = 0x100):
         self.iconic = iconic
         self.style = style
+        self.rect = [121, 53, 1415, 811]
         self.calls: list[tuple] = []
+        self.foreground = 0
 
     def IsWindow(self, hwnd):
         return True
@@ -213,7 +348,37 @@ class _FakeUser32:
 
     def SetLayeredWindowAttributes(self, hwnd, color, alpha, flags):
         self.calls.append(("alpha", alpha, flags))
+        self.alpha = alpha
         return 1
+
+    def GetForegroundWindow(self):
+        return self.foreground
+
+    def GetWindowRect(self, hwnd, ptr):
+        r = ptr._obj
+        r.left, r.top, r.right, r.bottom = self.rect
+        return True
+
+    def GetWindowPlacement(self, hwnd, ptr):
+        p = ptr._obj
+        p.showCmd = 7 if self.iconic else 1
+        p.rcNormalPosition.left, p.rcNormalPosition.top, p.rcNormalPosition.right, p.rcNormalPosition.bottom = self.rect
+        return True
+
+    def SetWindowPlacement(self, hwnd, ptr):
+        p = ptr._obj
+        self.rect = [p.rcNormalPosition.left, p.rcNormalPosition.top,
+                     p.rcNormalPosition.right, p.rcNormalPosition.bottom]
+        self.calls.append(("placement", list(self.rect), p.showCmd))
+        return True
+
+    def GetSystemMetrics(self, index):
+        return 1536 if index == 0 else 864
+
+    def SetWindowPos(self, hwnd, insert_after, x, y, width, height, flags):
+        self.rect = [x, y, x + width, y + height]
+        self.calls.append(("position", list(self.rect), flags))
+        return True
 
     def ShowWindow(self, hwnd, command):
         self.calls.append(("show", command))
@@ -225,12 +390,12 @@ class _FakeUser32:
 
 
 class HiddenWindowSessionTests(unittest.TestCase):
-    """Regression tests for the old per-operation restore/minimize flashing."""
+    """Regression tests for invisible, operation-scoped taskbar recovery."""
 
     def tearDown(self):
         window_guard._sessions.clear()
 
-    def test_minimized_window_is_made_invisible_once_and_stays_parked_across_ops(self):
+    def test_minimized_window_hidden_only_for_one_operation_and_returns_clean(self):
         fake = _FakeUser32(iconic=True)
         with mock.patch.object(window_guard, "_user32", fake), mock.patch.object(window_guard.time, "sleep"):
             self.assertTrue(window_guard.begin_hidden_restore(198674))
@@ -241,8 +406,7 @@ class HiddenWindowSessionTests(unittest.TestCase):
             self.assertTrue(window_guard.hidden_session_active(198674))
             self.assertFalse(window_guard.looks_pseudo_minimized(198674))
 
-            # Many screenshots/clicks/controller reconnects must be idempotent:
-            # no second ShowWindow(restore or minimize), no style churn.
+            # Re-entering during the same operation is idempotent.
             before = list(fake.calls)
             for _ in range(60):
                 self.assertTrue(window_guard.begin_hidden_restore(198674))
@@ -250,14 +414,21 @@ class HiddenWindowSessionTests(unittest.TestCase):
             self.assertFalse(fake.iconic)
             self.assertEqual(fake.style, 0x80100)
 
-            # Only the final cleanup minimizes first and restores the original
-            # extended style once the window is already back in its taskbar rect.
+            # End of the operation restores a genuinely iconic, non-layered
+            # window. This is what makes the taskbar entry clickable again.
             self.assertTrue(window_guard.end_hidden_restore(198674))
             self.assertTrue(fake.iconic)
             self.assertEqual(fake.style, 0x100)
             self.assertEqual(fake.calls[-2:], [("show", 6), ("style", 0x100)])
             self.assertFalse(window_guard.hidden_session_active(198674))
             self.assertFalse(window_guard.end_hidden_restore(198674))
+            # The next operation gets a fresh invisible pair, not a persistent
+            # stand-in. Long-running automation therefore works identically.
+            fake.calls.clear()
+            self.assertTrue(window_guard.begin_hidden_restore(198674))
+            self.assertTrue(window_guard.end_hidden_restore(198674))
+            self.assertEqual([c[0] for c in fake.calls], ["style", "alpha", "show", "show", "style"])
+            self.assertEqual(fake.style, 0x100)
 
     def test_normally_visible_window_is_never_touched(self):
         fake = _FakeUser32(iconic=False)
@@ -275,10 +446,146 @@ class HiddenWindowSessionTests(unittest.TestCase):
             self.assertTrue(window_guard.looks_pseudo_minimized(198674))
             self.assertTrue(window_guard.begin_hidden_restore(198674))
             self.assertEqual(fake.style, 0x80100)
-            self.assertEqual(fake.calls[:3], [("style", 0x80100), ("alpha", 0, 2), ("show", 4)])
+            self.assertEqual(fake.calls[:4], [("show", 6), ("style", 0x80100), ("alpha", 0, 2), ("show", 4)])
             self.assertTrue(window_guard.end_hidden_restore(198674))
             self.assertEqual(fake.style, 0x100)
             self.assertTrue(fake.iconic)
+
+    def test_legacy_iconic_layered_window_is_healed_by_startup_repair(self):
+        # v1.11.3 could leave WS_EX_LAYERED on a genuinely minimized xtlr
+        # after an interrupted run. Taskbar clicks then showed nothing.
+        fake = _FakeUser32(iconic=True, style=0x80100)
+        with mock.patch.object(window_guard, "_user32", fake), mock.patch.object(window_guard.time, "sleep"):
+            self.assertTrue(window_guard.repair_stale_overlay(198674))
+            self.assertTrue(fake.iconic)
+            self.assertEqual(fake.style, 0x100)
+            # Idempotent: normal windows are never touched a second time.
+            fake.calls.clear()
+            self.assertFalse(window_guard.repair_stale_overlay(198674))
+            self.assertEqual(fake.calls, [])
+
+    def test_legacy_ghost_window_is_revealed_if_user_already_clicked_it(self):
+        fake = _FakeUser32(iconic=False, style=0x80100)
+        fake.foreground = 198674
+        with mock.patch.object(window_guard, "_user32", fake):
+            self.assertTrue(window_guard.repair_stale_overlay(198674))
+            self.assertFalse(fake.iconic)
+            self.assertEqual(fake.alpha, 255)
+            self.assertEqual(fake.style, 0x100)
+
+    def test_user_activation_during_operation_releases_window_visibly_not_minimized(self):
+        fake = _FakeUser32(iconic=True)
+        with mock.patch.object(window_guard, "_user32", fake), mock.patch.object(window_guard.time, "sleep"):
+            self.assertTrue(window_guard.begin_hidden_restore(198674))
+            fake.foreground = 198674  # taskbar click / activation while op active
+            self.assertFalse(window_guard.end_hidden_restore(198674))
+            self.assertFalse(fake.iconic)
+            self.assertEqual(fake.alpha, 255)
+            self.assertEqual(fake.style, 0x100)
+            self.assertEqual(fake.calls[-2:], [("alpha", 255, 2), ("style", 0x100)])
+            self.assertFalse(window_guard.hidden_session_active(198674))
+
+    def test_titlebar_only_window_is_repaired_to_playable_bounds(self):
+        # Actual v1.11.4 regression: normal rect collapsed to 159x38 with a
+        # zero-height client. Starting the fixed version must heal it.
+        fake = _FakeUser32(iconic=False)
+        fake.rect = [-6, 0, 153, 38]
+        with mock.patch.object(window_guard, "_user32", fake):
+            self.assertTrue(window_guard.repair_window_geometry(198674))
+            self.assertEqual(fake.rect, [121, 53, 1415, 811])
+            self.assertTrue(any(c[0] == "position" for c in fake.calls))
+            fake.calls.clear()
+            self.assertFalse(window_guard.repair_window_geometry(198674))
+            self.assertEqual(fake.calls, [])
+
+    def test_tiny_saved_restore_rect_is_fixed_while_still_iconic(self):
+        fake = _FakeUser32(iconic=True)
+        fake.rect = [-6, 0, 153, 38]
+        with mock.patch.object(window_guard, "_user32", fake):
+            self.assertTrue(window_guard._ensure_iconic_placement(198674))
+            self.assertEqual(fake.rect, [121, 53, 1415, 811])
+            self.assertEqual(fake.calls[-1][2], 7)
+
+
+class DriverOperationScopeTests(unittest.TestCase):
+    """Each call restores the taskbar entry but keeps one controller connected."""
+
+    class _Job:
+        succeeded = True
+
+        def wait(self):
+            return None
+
+        def get(self):
+            import numpy as np
+            return np.zeros((2, 2, 3), dtype=np.uint8)
+
+    def _driver(self):
+        from StellaSoraMaa.driver import MaaBackgroundDriver
+        d = object.__new__(MaaBackgroundDriver)
+        d._driver = None
+        d._ops = 0
+        d.reconnect_every = 100
+        d.hwnd = 198674
+        d._refresh_hwnd = lambda: 198674
+        created = []
+
+        class Underlying:
+            def __init__(self):
+                self.released = False
+                self.hwnd = 198674
+                self.ctrl = mock.Mock()
+                self.ctrl.post_screencap.return_value = self._job()
+                self.ctrl.post_click.return_value = self._job()
+                self.ctrl.post_swipe.return_value = self._job()
+
+            def _job(self):
+                return DriverOperationScopeTests._Job()
+
+            def release(self):
+                self.released = True
+
+        def make():
+            u = Underlying()
+            created.append(u)
+            return u
+
+        d._new_driver = make
+        return d, created
+
+    def test_screenshot_and_click_restore_window_each_call_and_reuse_controller(self):
+        d, created = self._driver()
+        with mock.patch.object(window_guard, "looks_pseudo_minimized", return_value=False), \
+             mock.patch.object(window_guard, "begin_hidden_restore", return_value=True) as begin, \
+             mock.patch.object(window_guard, "end_hidden_restore", return_value=True) as end:
+            for _ in range(7):
+                frame = d.screenshot()
+                self.assertEqual(frame.shape, (2, 2, 3))
+            for _ in range(7):
+                self.assertTrue(d.click(100, 200))
+            self.assertEqual(begin.call_count, 14)
+            self.assertEqual(end.call_count, 14)
+            # Recreating FramePool on every action made capture unstable when
+            # the window was minimized again; keep the controller connected.
+            self.assertEqual(len(created), 1)
+            self.assertFalse(created[0].released)
+            self.assertIs(d._driver, created[0])
+            self.assertEqual(d._ops, 14)
+
+    def test_exception_still_releases_controller_and_ends_hidden_state(self):
+        d, _ = self._driver()
+
+        def make():
+            raise RuntimeError("controller setup failed")
+
+        d._new_driver = make
+        with mock.patch.object(window_guard, "looks_pseudo_minimized", return_value=False), \
+             mock.patch.object(window_guard, "begin_hidden_restore", return_value=True), \
+             mock.patch.object(window_guard, "end_hidden_restore", return_value=True) as end:
+            with self.assertRaises(RuntimeError):
+                d.screenshot()
+            self.assertEqual(end.call_count, 1)
+            self.assertIsNone(d._driver)
 
 
 if __name__ == "__main__":

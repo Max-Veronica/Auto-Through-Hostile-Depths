@@ -102,7 +102,7 @@ class AutomationAgent:
         if snap.screen not in self._saved_screens and snap.screen not in {"unknown", "battle", "overlimit_battle"}:
             important = True
             self._saved_screens.add(snap.screen)
-        if snap.screen == "unknown" and self._saved_unknown < 2:
+        if snap.screen == "unknown" and self._saved_unknown < 8:
             important = True
             self._saved_unknown += 1
         if self.cfg.screenshot_every_action:
@@ -119,7 +119,9 @@ class AutomationAgent:
 
     def _apply_offline_fallback(self, snap: Snapshot, action: Action, frame: Any, step: int) -> Action:
         """只查本地经验或基于当前截图的安全兜底；整个流程不联网。"""
-        learned = self.learning.suggest(snap)
+        # 学习规则只适用于明确识别为事件选项的画面。未知画面可能只是
+        # 战斗开场漫画或结算动画，不能按相似文字/布局去点历史坐标。
+        learned = self.learning.suggest(snap) if snap.screen not in {"unknown", "battle", "victory"} else None
         if learned is not None:
             self._event(step, snap.screen, "learned_rule_used", action=learned.to_dict())
             return learned
@@ -214,7 +216,10 @@ class AutomationAgent:
                 self._event(step, snap.screen, "policy_error", error=f"{type(e).__name__}: {e}", text=snap.text[:400])
                 return self._finish(False, f"本地决策异常：{type(e).__name__}: {e}", "policy_error")
             policy_ms = (time.monotonic() - policy_started) * 1000.0
-            # 未知画面连续出现：短暂等待以吸收转场；多次仍未知再看本地经验/安全兜底。
+            # 未知画面连续出现：短暂等待以吸收转场、胜利动画或战斗开场漫画。
+            # v1.11.7 的教训：旧本地规则曾把持续几秒的“水温测试”漫画按
+            # unknown 签名误当成事件，点击历史坐标后触发 guard_stop。未知
+            # 画面绝不复用点击经验；耐心等待游戏自身进入可识别画面。
             if snap.screen == "unknown":
                 visible_text = meaningful_unknown_text(snap)
                 # 白屏/淡入淡出常只剩水印；这是过场，不是新场景。
@@ -224,20 +229,17 @@ class AutomationAgent:
                 else:
                     transition_streak += 1
                     unknown_streak = 0
-                if unknown_streak >= 5:
-                    a2 = self._apply_offline_fallback(snap, Action("fallback", "未识别画面", "连续未知", meta={"screen":"unknown"}), frame, step)
-                    action = a2
-                elif transition_streak >= 45:
+                if transition_streak >= 45:
                     return self._finish(False, "连续45帧白屏/转场（无有效文字），停止保留截图", "transition_timeout")
-                elif unknown_streak >= 12:
-                    return self._finish(False, "连续12帧 unknown（未识别画面/转场），停止保留截图", "unknown_stuck")
+                elif unknown_streak >= 40:
+                    return self._finish(False, "连续40帧 unknown（未识别画面/转场），停止保留截图", "unknown_stuck")
             else:
                 unknown_streak = 0
                 transition_streak = 0
             # 离线学习规则/安全兜底解析。
             if action.kind == "fallback":
                 # 本地已沉淀规则优先，其次执行当前界面事实允许的安全兜底。
-                learned = self.learning.suggest(snap)
+                learned = self.learning.suggest(snap) if snap.screen == "event_options" else None
                 if learned is not None:
                     action = learned
                     self._event(step, snap.screen, "learned_rule_used", action=action.to_dict())

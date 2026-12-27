@@ -119,8 +119,8 @@ class RunPaths:
         run_dir = base / stamp()
         shots = run_dir / "screens"
         shots.mkdir(parents=True, exist_ok=True)
-        ev = EVIDENCE_DIR / run_dir.name
         if evidence:
+            ev = EVIDENCE_DIR / run_dir.name
             ensure_dir(EVIDENCE_DIR)
             try:
                 ev.mkdir(parents=True, exist_ok=True)
@@ -128,5 +128,7 @@ class RunPaths:
                 ev = run_dir / "evidence"
                 ev.mkdir(parents=True, exist_ok=True)
         else:
+            # 离线试跑/单元测试可把证据留在同一个临时 run 目录，不污染项目 data。
+            ev = run_dir / "evidence"
             ev.mkdir(parents=True, exist_ok=True)
         return cls(run_dir, run_dir / "events.jsonl", shots, run_dir / "state.json", ev)

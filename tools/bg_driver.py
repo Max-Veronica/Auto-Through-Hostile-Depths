@@ -56,9 +56,10 @@ def find_window(title: str = "xtlr") -> int | None:
 class Driver:
     """Small direct driver for manual commands and the production adapter.
 
-    ``manage_window=True`` owns a complete standalone invocation (its
-    ``close`` restores a taskbar-minimized window).  The production adapter
-    passes ``False`` and holds the window session across controller reconnects.
+    ``manage_window=True`` restores a taskbar-minimized window for one
+    operation (its ``close`` returns it to the taskbar).  The production
+    adapter passes ``False`` and owns the hidden operation around each call,
+    while reusing the controller between short-lived reconnects.
     """
 
     def __init__(self, *, manage_window: bool = True):
