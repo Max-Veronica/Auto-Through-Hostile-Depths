@@ -7,10 +7,12 @@ Usage examples (run with runtime\\python\\python.exe):
   bg_driver.py drag 300 600 700 600 --duration 800 --wait 0.6 --shot after_drag
   bg_driver.py run actions.json
 
-Screenshot coordinates are the 1280x720 scaled image returned by post_screencap.
-The raw controller resolution is 1600x900; MaaFramework maps clicks from screenshot
-space to raw device space internally (verified with the 图鉴 button).
-Returns numpy BGR arrays saved as .npy. Convert via PIL for viewing.
+All public coordinates and saved shots use the canonical 1280x720 game canvas.
+Maa FramePool keeps the window aspect ratio (for example 1279x720 for 16:9,
+1227x720 for a 1024x600 window and 959x720 for 800x600).  The actual captured
+frame is normalized in memory, and click/drag coordinates are mapped back to
+that captured pixel grid before post_click/post_swipe.  The window itself is
+never moved or resized.  Shots are numpy BGR arrays saved as .npy.
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ import numpy as np  # noqa: E402
 
 WORK = ROOT / "data" / "debug"
 from StellaSoraMaa import window_guard  # noqa: E402
+from StellaSoraMaa.frame_geometry import FrameGeometry  # noqa: E402
 
 
 def find_window(title: str = "xtlr") -> int | None:
@@ -71,6 +74,7 @@ class Driver:
             raise RuntimeError(f"window not found: {window_title!r}")
         self.hwnd = hwnd
         self.ctrl = None
+        self._frame_geometry: FrameGeometry | None = None
         self._manage_window = bool(manage_window)
         if self._manage_window:
             # If xtlr was genuinely minimized, restore it once behind
@@ -115,20 +119,44 @@ class Driver:
         j.wait()
         if not j.succeeded:
             raise RuntimeError("screencap failed")
-        img = j.get()
+        raw = j.get()
+        geometry = FrameGeometry.from_frame(raw)
+        if geometry is not None:
+            self._frame_geometry = geometry
+            img = geometry.normalize(raw)
+        else:
+            img = raw
         WORK.mkdir(parents=True, exist_ok=True)
         p = WORK / f"{name}.npy"
         np.save(p, img)
         print(f"shot {name} shape={img.shape} saved={p}")
         return str(p)
 
+    def _capture_point(self, x: int, y: int) -> tuple[int, int]:
+        if self._frame_geometry is None:
+            # Manual CLI usage may start with "click" before any "shot".
+            # One quiet capture tells us the raw frame geometry for mapping;
+            # it does not alter the window or game state.
+            j = self.ctrl.post_screencap()
+            j.wait()
+            if j.succeeded:
+                geometry = FrameGeometry.from_frame(j.get())
+                if geometry is not None:
+                    self._frame_geometry = geometry
+        if self._frame_geometry is None:
+            return int(x), int(y)
+        return self._frame_geometry.to_capture(int(x), int(y))
+
     def click(self, x: int, y: int) -> None:
-        j = self.ctrl.post_click(int(x), int(y))
+        cx, cy = self._capture_point(int(x), int(y))
+        j = self.ctrl.post_click(cx, cy)
         j.wait()
         print(f"click {x},{y} ok={j.succeeded}")
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, duration: int = 700) -> None:
-        j = self.ctrl.post_swipe(int(x1), int(y1), int(x2), int(y2), int(duration))
+        xa, ya = self._capture_point(int(x1), int(y1))
+        xb, yb = self._capture_point(int(x2), int(y2))
+        j = self.ctrl.post_swipe(xa, ya, xb, yb, int(duration))
         j.wait()
         print(f"drag {x1},{y1}->{x2},{y2} dur={duration} ok={j.succeeded}")
 

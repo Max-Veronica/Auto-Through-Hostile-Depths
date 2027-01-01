@@ -17,6 +17,7 @@ import numpy as np
 from .catalog import CardInfo, clean_ocr, known_cost, resolve_card
 from .blessings import is_harmful_blessing
 from .config import ROOT
+from .frame_geometry import FrameGeometry
 
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
@@ -41,32 +42,21 @@ def _int(s: str) -> int | None:
 
 
 def normalize_frame(frame: Any) -> np.ndarray:
-    """把接近 1280×720 的真机截帧归一到策略坐标系。
+    """把任意窗口纵横比的真机截帧归一到策略使用的 1280×720 坐标系。
 
-    游戏内容仍保持 1280×720 的几何比例，但部分 DPI/窗口边框组合下
-    MaaFramework FramePool 会返回 1279×720（其余桌面会话曾返回 1280×720）。
-    v1.10 起的棋盘、事件、装备识别都以 1280×720 为准；宽差 1 像素曾被
-    整帧拒绝，表现就是板凳/主战/后援永远为空，只买人却不上阵。这里只在
-    原图紧邻标准尺寸时补最后一行/列或裁掉多余边缘，不做缩放、不移动窗口、
-    不改变任何策略阈值。明显不同的画面尺寸保持原样，交给上层判为不支持。
+    Maa FramePool 保持窗口纵横比：16:9 窗口通常返回 1279×720（补边缘
+    一列即可）；16:10、4:3 或超宽窗口会分别得到带上下/左右黑边的其他
+    尺寸。先剔除纯黑运输边，再将真正保持 16:9 的游戏内容缩放回 1280×720。
+    这里只处理截帧内存，不移动或缩放游戏窗口，也不修改离线策略阈值；
+    输入坐标的逆映射由 FrameGeometry / MaaBackgroundDriver 同步完成。
     """
     a = np.asarray(frame)
     if a.ndim not in (2, 3):
         return a
-    h, w = a.shape[:2]
-    if h == 720 and w == 1280:
+    geometry = FrameGeometry.from_frame(a)
+    if geometry is None:
         return a
-    if abs(h - 720) > 2 or abs(w - 1280) > 2:
-        return a
-    shape = (720, 1280) + a.shape[2:]
-    out = np.empty(shape, dtype=a.dtype)
-    hh, ww = min(h, 720), min(w, 1280)
-    out[:hh, :ww] = a[:hh, :ww]
-    if hh < 720:
-        out[hh:, :ww] = out[hh - 1:hh, :ww]
-    if ww < 1280:
-        out[:, ww:] = out[:, ww - 1:ww]
-    return np.ascontiguousarray(out)
+    return geometry.normalize(a)
 
 
 @dataclass

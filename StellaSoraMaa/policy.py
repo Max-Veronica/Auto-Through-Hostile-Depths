@@ -1488,6 +1488,34 @@ def decide_shop(snap: Snapshot, led: RunLedger, cfg: Any, occ: dict[str, Any] | 
 def decide(snap: Snapshot, led: RunLedger, cfg: Any, *, occ: dict[str, Any] | None = None) -> Action:
     """给当前一帧返回恰好一个原子动作。"""
     s = snap.screen
+    if s == "resume_confirm":
+        # 不破坏玩家已有调查：只接受独立按钮文字「继续调查」，不能点到
+        # 正文的“是否继续调查”，也不能误选红色「放弃」导致进度清空。
+        resume = next(
+            (t for t in snap.tokens
+             if re.sub(r"\s+", "", t.text) == "继续调查" and t.y >= 350),
+            None,
+        )
+        return _click_token(
+            "继续已有调查",
+            "发现进行中的深度调查：点继续调查保留已有进度，不放弃已有收获",
+            resume, (781, 507), wait=1.5, expect="board/shop/event/battle",
+        )
+    if s == "underfilled_confirm":
+        # 固定模态提示「出战人数未满，是否确认探索」：右下角「确认」继续
+        # 当前探索，左下角「取消」会留在原页并可能循环。正文里有“是否确认
+        # 探索”，不能拿第一个包含“确认”的 OCR 框；只接受独立按钮文字。
+        confirm = [
+            t for t in snap.tokens
+            if t.y >= 350 and t.x >= 420
+            and re.sub(r"\s+", "", t.text) in {"确认", "Space确认", "空格确认"}
+        ]
+        button = min(confirm, key=lambda t: (t.y, t.x)) if confirm else None
+        return _click_token(
+            "确认出战人数未满",
+            "出战人数未满弹窗：点确认继续当前探索，不选取消也不终止本局",
+            button, (796, 508), wait=1.2, expect="board/shop/event",
+        )
     if s != "event_options":
         led.pending_event_attempt = None
         led.event_wait_count = 0
@@ -1766,6 +1794,9 @@ def decide(snap: Snapshot, led: RunLedger, cfg: Any, *, occ: dict[str, Any] | No
         t = _find(snap.tokens, "点击继续")
         return _click_token("结局继续", "超限战后结局文本：点击继续", t, (1150, 660), wait=1.4)
     if s == "final_score":
+        if "结束调查" in snap.text:
+            t = _find(snap.tokens, "结束调查")
+            return _click_token("结束调查", "终盘失败结算：点结束调查回到尖兵陷阵主页", t, (640, 660), wait=1.8)
         t = _find(snap.tokens, "查看战报")
         return _click_token("查看战报", "终盘胜利：查看完整战报", t, (640, 660), wait=1.4)
     if s == "report":

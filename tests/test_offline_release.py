@@ -28,7 +28,7 @@ import StellaSoraMaa
 from StellaSoraMaa import window_guard
 from StellaSoraMaa.config import RunConfig, RunPaths
 from StellaSoraMaa.options import DEFAULT_OPTIONS_FILE
-from StellaSoraMaa.policy import Action, _event_fallback
+from StellaSoraMaa.policy import Action, _event_fallback, decide
 from StellaSoraMaa.perception import Snapshot, Token, _read_hud, normalize_frame
 from StellaSoraMaa.ledger import RunLedger
 from StellaSoraMaa.learning import BUNDLED_EXPERIENCE, LearningStore, scene_signature
@@ -38,10 +38,10 @@ from tools import jbxz_vision
 
 class OfflineReleaseTests(unittest.TestCase):
     def test_version_marks_offline_release(self):
-        self.assertEqual(StellaSoraMaa.__version__, "1.11.9-offline")
+        self.assertEqual(StellaSoraMaa.__version__, "1.13.1-offline")
         self.assertFalse((ROOT / "StellaSoraMaa" / ("deep" + "seek.py")).exists())
 
-    def test_nearby_capture_width_is_normalized_without_touching_strategy_geometry(self):
+    def test_nearby_capture_width_is_padded_and_general_sizes_are_normalized(self):
         # A real v1.11.6 capture was 1279×720 on the same 1280×720 game UI.
         # The old strict check made every board/bench look empty; only the
         # frame transport size is normalized here, never the policy thresholds.
@@ -56,8 +56,16 @@ class OfflineReleaseTests(unittest.TestCase):
         self.assertTrue(np.array_equal(got[:, :1279, :], raw))
         already = np.zeros((720, 1280, 3), dtype=np.uint8)
         self.assertIs(normalize_frame(already), already)
-        other = np.zeros((640, 360, 3), dtype=np.uint8)
-        self.assertIs(normalize_frame(other), other)
+        # Real 16:9 windowed captures smaller than 1600x900 (640x360 here)
+        # are real game frames and must still arrive at the canonical canvas.
+        other = np.full((360, 640, 3), 77, dtype=np.uint8)
+        scaled = normalize_frame(other)
+        self.assertEqual(scaled.shape, (720, 1280, 3))
+        self.assertTrue(bool((scaled == 77).all()))
+        # Tiny synthetic captures are intentionally left untouched so broken
+        # transports cannot be stretched into fake game content.
+        tiny = np.zeros((2, 2, 3), dtype=np.uint8)
+        self.assertIs(normalize_frame(tiny), tiny)
 
     def test_home_level_reads_adjacent_split_ocr_boxes(self):
         # Real v1.11.2 new-account home frame: OCR split the bottom-left HUD
@@ -237,6 +245,90 @@ class OfflineReleaseTests(unittest.TestCase):
             store.data["rules"] = []
             store.remember_candidate(snap, Action("click", "bad", "bad", x=796, y=508, seconds=1.4), "1-4")
             self.assertEqual(store.pending, [])
+
+    def test_underfilled_confirmation_is_recognized_and_confirm_button_is_clicked(self):
+        """Real v0.8 run evidence 0009_unknown.png OCR: continue triggered an underfilled-team dialog.
+
+        The previous offline build had no handler and waited until unknown_stuck.
+        The confirmation body also contains the substring '确认'; the policy must
+        pick the dedicated button token at (796, 508), never the question text.
+        """
+        tokens = [
+            Token("提示", 0.99, 361, 162, 50, 30),
+            Token("出战人数未满，是否确认探索", 0.99, 487, 334, 308, 26),
+            Token("Esc", 0.99, 418, 500, 28, 18),
+            Token("取消", 0.99, 488, 494, 54, 28),
+            Token("Space", 0.99, 689, 498, 49, 21),
+            Token("确认", 0.99, 769, 494, 54, 28),
+            Token("UID:100369058", 0.99, 30, 699, 110, 20),
+        ]
+        screen, hits = jbxz_vision.classify(tokens)
+        self.assertEqual(screen, "underfilled_confirm")
+        self.assertIn("人数未满确认", hits)
+        text = "".join(t.text for t in tokens)
+        snap = Snapshot("real-underfilled-confirm", screen, tokens, text)
+        action = decide(snap, RunLedger(), RunConfig())
+        self.assertEqual(action.kind, "click")
+        self.assertEqual((action.x, action.y), (796, 508))
+        self.assertIn("确认", action.label)
+        self.assertEqual(action.source, "local")
+
+    def test_underfilled_confirmation_variants_and_negative_cases(self):
+        body = Token("出战人数未满，是否确认探索", .99, 487, 334, 308, 26)
+        # Minor OCR dropouts still identify this modal when two strong phrases remain.
+        self.assertEqual(jbxz_vision.classify([body, Token("取消", .99, 488, 494, 54, 28)])[0], "underfilled_confirm")
+        self.assertEqual(jbxz_vision.classify([body, Token("人数未满", .99, 300, 200, 100, 25), Token("是否确认探索", .99, 500, 200, 120, 25)])[0], "underfilled_confirm")
+        for tokens in ([Token("提示", .99, 361, 162, 50, 30), Token("是否确认探索", .99, 487, 334, 200, 26)],
+                       [Token("人数未满", .99, 300, 200, 100, 25), Token("商店", .99, 500, 200, 100, 25)],
+                       [Token("新手提示：可以不带满成员出战", .99, 300, 334, 350, 26), Token("取消", .99, 488, 494, 54, 28), Token("确认", .99, 769, 494, 54, 28)]):
+            self.assertNotEqual(jbxz_vision.classify(tokens)[0], "underfilled_confirm")
+        # If OCR misses the button label, use the calibrated safe confirm centre.
+        snap = Snapshot("underfilled-no-button", "underfilled_confirm", [body], body.text)
+        action = decide(snap, RunLedger(), RunConfig())
+        self.assertEqual(action.kind, "click")
+        self.assertEqual((action.x, action.y), (796, 508))
+        self.assertNotIn("取消", action.reason.split("，")[0])
+
+    def test_resume_confirmation_resumes_in_progress_investigation_without_abandoning(self):
+        """Real v1.13.0 smoke-run evidence 0001_unknown.png OCR after click 调查开始."""
+        tokens = [
+            Token("提示", .999, 348, 162, 52, 30),
+            Token("X", .718, 921, 164, 26, 26),
+            Token("当前具有进行中的深度调查，是否继续调查？", .996, 426, 323, 421, 25),
+            Token("放弃", .994, 476, 493, 49, 29),
+            Token("继续调查", .997, 738, 494, 86, 26),
+            Token("UID:100369058", .984, 30, 699, 110, 20),
+        ]
+        screen, hits = jbxz_vision.classify(tokens)
+        self.assertEqual(screen, "resume_confirm")
+        self.assertIn("进行中的调查确认", hits)
+        snap = Snapshot("real-resume-confirm", screen, tokens, "".join(t.text for t in tokens))
+        a = decide(snap, RunLedger(), RunConfig())
+        self.assertEqual(a.kind, "click")
+        self.assertEqual((a.x, a.y), (781, 507))
+        self.assertEqual(a.label, "继续已有调查")
+        # Never click the question body or red 放弃 option.
+        self.assertNotEqual((a.x, a.y), (500, 508))
+        # Button text absent: calibrated non-destructive continue fallback.
+        snap2 = Snapshot("resume-no-button", "resume_confirm", [tokens[2]], tokens[2].text)
+        a2 = decide(snap2, RunLedger(), RunConfig())
+        self.assertEqual((a2.x, a2.y), (781, 507))
+        self.assertEqual(jbxz_vision.classify([Token("是否继续调查", .99, 400, 330, 200, 25)])[0], "unknown")
+
+    def test_final_failure_settlement_clicks_end_investigation(self):
+        tokens = [
+            Token("终盘失败", .99, 547, 101, 183, 56),
+            Token("行动表现", .99, 471, 374, 72, 24),
+            Token("超限战绩", .99, 470, 433, 73, 24),
+            Token("结束调查", .99, 598, 647, 86, 27),
+        ]
+        screen, _ = jbxz_vision.classify(tokens)
+        self.assertEqual(screen, "final_score")
+        snap = Snapshot("abandoned-result", screen, tokens, "".join(t.text for t in tokens))
+        a = decide(snap, RunLedger(), RunConfig())
+        self.assertEqual(a.kind, "click")
+        self.assertEqual(a.label, "结束调查")
+        self.assertEqual((a.x, a.y), (641, 660))
 
     def test_agent_patiently_waits_on_unknown_comic_and_never_clicks(self):
         """Simulate the real v1.11.7 three-second opening comic; no guard_stop at frame 5."""
@@ -647,6 +739,139 @@ class ConfigurableWindowTitleTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "stop after bind"):
                     bg_driver.Driver(manage_window=False, window_title="xtlr_bilibili")
             lookup.assert_called_once_with("xtlr_bilibili")
+
+
+class UniversalWindowGeometryTests(unittest.TestCase):
+    """Any windowed Maa aspect is normalized in memory and input maps back."""
+
+    @staticmethod
+    def _scene():
+        import numpy as np
+        rng = np.random.default_rng(20261227)
+        return rng.integers(20, 240, size=(720, 1280, 3), dtype=np.uint8)
+
+    def test_whole_frame_is_resampled_without_cropping_overlaid_hud(self):
+        import cv2
+        import numpy as np
+        from StellaSoraMaa.frame_geometry import FrameGeometry
+
+        for width, height in ((1227, 720), (959, 720), (1826, 720), (640, 360)):
+            with self.subTest(native=(width, height)):
+                raw = cv2.resize(self._scene(), (width, height), interpolation=cv2.INTER_AREA)
+                # A bright control on an otherwise dark top margin must survive.
+                raw[:25] = 0
+                raw[8:18, 15:min(110, width)] = 230
+                g = FrameGeometry.from_frame(raw)
+                self.assertEqual(g.mode, "fit")
+                got = g.normalize(raw)
+                self.assertEqual(got.shape, (720, 1280, 3))
+                self.assertGreater(float(got[:25].mean()), 0.0)
+                self.assertGreater(int(got[10:20].max()), 150)
+                for point in ((0, 0), (75, 42), (1145, 650), (1279, 719)):
+                    native = g.to_capture(*point)
+                    self.assertGreaterEqual(native[0], 0)
+                    self.assertLess(native[0], width)
+                    self.assertGreaterEqual(native[1], 0)
+                    self.assertLess(native[1], height)
+                    back = g.to_canonical(*native)
+                    tol_x = max(1, int(np.ceil(1280 / width)))
+                    tol_y = max(1, int(np.ceil(720 / height)))
+                    self.assertLessEqual(abs(back[0] - point[0]), tol_x)
+                    self.assertLessEqual(abs(back[1] - point[1]), tol_y)
+        near = np.full((720, 1279, 3), 88, dtype=np.uint8)
+        ng = FrameGeometry.from_frame(near)
+        self.assertEqual(ng.mode, "pad")
+        self.assertEqual(ng.to_capture(1145, 650), (1145, 650))
+
+    def test_production_driver_normalizes_frames_and_maps_click_drag_back(self):
+        import cv2
+        from StellaSoraMaa.driver import MaaBackgroundDriver
+        from StellaSoraMaa.frame_geometry import FrameGeometry
+
+        raw = cv2.resize(self._scene(), (959, 720), interpolation=cv2.INTER_AREA)
+        geometry = FrameGeometry.from_frame(raw)
+
+        class Job:
+            succeeded = True
+
+            def wait(self):
+                return None
+
+            def get(self):
+                return raw
+
+        class Underlying:
+            hwnd = 0x1234
+
+            def __init__(self):
+                self.released = False
+                self.ctrl = mock.Mock()
+                self.ctrl.post_screencap.return_value = Job()
+                self.ctrl.post_click.return_value = Job()
+                self.ctrl.post_swipe.return_value = Job()
+
+            def release(self):
+                self.released = True
+
+        underlying = Underlying()
+        d = object.__new__(MaaBackgroundDriver)
+        d.window_title = "xtlr"
+        d._driver = None
+        d._ops = 0
+        d.reconnect_every = 100
+        d.hwnd = 0x1234
+        d._frame_geometry = None
+        d._refresh_hwnd = lambda: 0x1234
+        d._new_driver = lambda: underlying
+        with mock.patch.object(window_guard, "looks_pseudo_minimized", return_value=False), \
+             mock.patch.object(window_guard, "begin_hidden_restore", return_value=True), \
+             mock.patch.object(window_guard, "end_hidden_restore", return_value=True):
+            shot = d.screenshot()
+            self.assertEqual(shot.shape, (720, 1280, 3))
+            self.assertTrue(d.click(1145, 650))
+            underlying.ctrl.post_click.assert_called_once_with(*geometry.to_capture(1145, 650))
+            self.assertTrue(d.drag(300, 500, 900, 200, 800))
+            underlying.ctrl.post_swipe.assert_called_once_with(
+                *geometry.to_capture(300, 500), *geometry.to_capture(900, 200), 800)
+
+    def test_manual_tools_driver_saves_normalized_shot_and_maps_inputs(self):
+        import cv2
+        import numpy as np
+        from StellaSoraMaa.frame_geometry import FrameGeometry
+        tools = str(ROOT / "tools")
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        import bg_driver
+
+        raw = cv2.resize(self._scene(), (1227, 720), interpolation=cv2.INTER_AREA)
+        geometry = FrameGeometry.from_frame(raw)
+
+        class Job:
+            succeeded = True
+
+            def wait(self):
+                return None
+
+            def get(self):
+                return raw
+
+        d = object.__new__(bg_driver.Driver)
+        d.hwnd = 0x1234
+        d._manage_window = False
+        d._frame_geometry = None
+        d.ctrl = mock.Mock()
+        d.ctrl.post_screencap.return_value = Job()
+        d.ctrl.post_click.return_value = Job()
+        d.ctrl.post_swipe.return_value = Job()
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(bg_driver, "WORK", Path(td)):
+            d.shot("test")
+            saved = np.load(Path(td) / "test.npy")
+            self.assertEqual(saved.shape, (720, 1280, 3))
+            d.click(1145, 650)
+            d.ctrl.post_click.assert_called_once_with(*geometry.to_capture(1145, 650))
+            d.drag(300, 500, 900, 200, 700)
+            d.ctrl.post_swipe.assert_called_once_with(
+                *geometry.to_capture(300, 500), *geometry.to_capture(900, 200), 700)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ import numpy as np
 
 from .config import ROOT
 from . import window_guard
+from .frame_geometry import FrameGeometry
 
 
 class MaaBackgroundDriver:
@@ -40,6 +41,10 @@ class MaaBackgroundDriver:
         self.reconnect_every = max(1, int(reconnect_every))
         self._driver: Any = None
         self._ops = 0
+        # Geometry of the most recent raw Maa frame.  Perception always sees
+        # the canonical 1280x720 image produced from it, while input is mapped
+        # back to this frame's captured pixel grid before post_click/post_swipe.
+        self._frame_geometry: FrameGeometry | None = None
         self._refresh_hwnd()
         # v1.11.4 的恢复/最小化竞争可能把还原矩形缩成只有标题栏
         # （159x38、客户区高度 0）。启动时在后台恢复正常的 1294x758 外框。
@@ -147,14 +152,26 @@ class MaaBackgroundDriver:
                         raise
         if frame is None:
             raise RuntimeError("MaaFramework screencap returned None")
-        return np.asarray(frame)
+        raw = np.asarray(frame)
+        geometry = FrameGeometry.from_frame(raw)
+        if geometry is not None:
+            self._frame_geometry = geometry
+            return geometry.normalize(raw)
+        return raw
+
+    def _capture_point(self, x: int, y: int) -> tuple[int, int]:
+        geometry = getattr(self, "_frame_geometry", None)
+        if geometry is None:
+            return int(x), int(y)
+        return geometry.to_capture(int(x), int(y))
 
     def click(self, x: int, y: int) -> bool:
         with self._window_op():
             for attempt in range(2):
                 try:
                     driver = self._acquire()
-                    j = driver.ctrl.post_click(int(x), int(y))
+                    cx, cy = self._capture_point(int(x), int(y))
+                    j = driver.ctrl.post_click(cx, cy)
                     j.wait()
                     ok = bool(j.succeeded)
                 except Exception:
@@ -169,7 +186,9 @@ class MaaBackgroundDriver:
             for attempt in range(2):
                 try:
                     driver = self._acquire()
-                    j = driver.ctrl.post_swipe(int(x1), int(y1), int(x2), int(y2), int(duration_ms))
+                    a = self._capture_point(int(x1), int(y1))
+                    b = self._capture_point(int(x2), int(y2))
+                    j = driver.ctrl.post_swipe(a[0], a[1], b[0], b[1], int(duration_ms))
                     j.wait()
                     ok = bool(j.succeeded)
                 except Exception:

@@ -124,6 +124,20 @@ def classify(tokens: list[Token]) -> tuple[str, list[str]]:
         return "final_score", hits
     if any_in("伤害统计", "查看战报"):
         return "report", hits
+    # 上次异常中断/暂时离开后仍保存着深度调查进度。回主页点「调查开始」时
+    # 会先弹隐私/继承确认，文字固定；选「继续调查」保留已有进度，不选红色「放弃」。
+    if (any_in("进行中的深度调查")
+            or ("是否继续调查" in s and "继续调查" in s and "放弃" in s and "提示" in s)):
+        hits.append("进行中的调查确认")
+        return "resume_confirm", hits
+    # 出战人数未满时点「继续探索」会弹出模态确认框，背景棋盘/商店被模糊，
+    # OCR 仍可能读到背景零碎文字；若继续等 unknown，离线版会一直等到超时。
+    # 这是固定文字的高置信度弹窗，必须先于背景和通用提示分类。
+    if (any_in("出战人数未满")
+            or ("人数未满" in s and "是否确认探索" in s)
+            or ("人数未满" in s and "确认探索" in s and "取消" in s and "提示" in s)):
+        hits.append("人数未满确认")
+        return "underfilled_confirm", hits
     if any_in("战斗胜利"):
         return "victory", hits
     if any_in("超限之战") and ("点击空白处继续" in s or len(s) < 40):
